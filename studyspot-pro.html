@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>StudySpot Pro — Business Intelligence Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0e0c;--ink2:#3a3630;--ink3:#7a7068;
+  --paper:#f8f5f0;--border:#e8e3db;
+  --saf:#e8620a;--saf-l:#fdf3ec;--saf-d:#c4510a;
+  --green:#16a34a;--green-l:#edf7f1;
+  --blue:#1a60c8;--blue-l:#eef3fd;
+  --amber:#b87000;--amber-l:#fdf6e3;
+  --red:#dc2626;--red-l:#fee2e2;
+  --purple:#7c3aed;--purple-l:#f5f3ff;
+  --r:14px;--r-sm:9px;--r-lg:22px
+}
+html{scroll-behavior:smooth}
+body{font-family:"Outfit",system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#d6d3d1;border-radius:5px}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{from{transform:scale(0.8);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes countup{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ── NAV ── */
+#topnav{position:sticky;top:0;z-index:200;background:rgba(248,245,240,.96);backdrop-filter:blur(18px);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;padding:0 24px;gap:12px}
+.nav-logo{display:flex;align-items:center;gap:8px;cursor:pointer;flex-shrink:0}
+.nav-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--saf),#f59220);display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav-wm{font-size:15px;font-weight:800}
+.nav-wm em{font-style:normal;color:var(--saf)}
+.nav-pro{background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;letter-spacing:.04em}
+.nav-tabs{display:flex;gap:3px;margin:0 auto}
+.ntab{padding:6px 13px;border-radius:99px;border:none;background:transparent;font-size:12px;font-weight:600;color:var(--ink3);cursor:pointer;transition:all .18s;white-space:nowrap}
+.ntab:hover{background:var(--saf-l);color:var(--saf)}
+.ntab.active{background:var(--saf);color:#fff}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite;flex-shrink:0}
+
+/* ── PAGES ── */
+.page{display:none;min-height:calc(100vh - 56px)}
+.page.active{display:block}
+
+/* ── CARDS ── */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:14px}
+.card-title{font-size:13px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.section-wrap{max-width:1120px;margin:0 auto;padding:24px 18px}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:18px}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px}
+.stat-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:10px}
+.stat-val{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1}
+.stat-label{font-size:11px;color:var(--ink3);margin-top:4px}
+.stat-delta{font-size:11px;font-weight:700;margin-top:5px}
+
+/* ── HEATMAP ── */
+.heatmap{display:grid;grid-template-columns:60px repeat(7,1fr);gap:3px;font-size:10px}
+.hm-cell{height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;cursor:pointer;transition:all .15s;position:relative}
+.hm-cell:hover{transform:scale(1.08);z-index:2}
+.hm-label{display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:600;color:var(--ink3);height:32px}
+.hm-day-label{text-align:center;font-size:10px;font-weight:700;color:var(--ink3);padding:4px 0}
+
+/* ── SEAT GRID ── */
+.seat-grid{display:grid;gap:8px}
+.seat-row-label{font-size:11px;font-weight:700;color:var(--ink3);display:flex;align-items:center}
+.seat-btn{width:44px;height:44px;border-radius:10px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;font-size:11px;font-weight:700;position:relative}
+.seat-btn.free{background:var(--green-l);border-color:#b3dfc4;color:var(--green)}
+.seat-btn.occupied{background:var(--saf-l);border-color:#fec9a0;color:var(--saf)}
+.seat-btn.blocked{background:#f0ede8;border-color:var(--border);color:var(--ink3)}
+.seat-btn.cabin{background:var(--purple-l);border-color:#c4b5fd;color:var(--purple)}
+.seat-btn.premium{background:var(--amber-l);border-color:#e8d59f;color:var(--amber)}
+.seat-btn:hover{transform:scale(1.1)}
+
+/* ── PRICING SLIDERS ── */
+.price-slot{background:#f8f5f0;border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;margin-bottom:8px}
+.price-slot-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.price-slot-time{font-size:12px;font-weight:700}
+.price-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:99px}
+.price-bar-wrap{display:flex;align-items:center;gap:10px}
+.price-bar{flex:1;height:8px;border-radius:4px;background:#e8e3db;overflow:hidden;cursor:pointer}
+.price-fill{height:100%;border-radius:4px;transition:width .3s}
+.price-val{font-size:13px;font-weight:800;min-width:44px;text-align:right}
+.price-ai-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--purple-l);color:var(--purple);margin-left:6px}
+
+/* ── FORECAST ── */
+.forecast-bar-wrap{display:flex;align-items:flex-end;gap:5px;height:80px}
+.f-bar{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer;transition:all .2s}
+.f-bar:hover{opacity:.8}
+.f-bar-label{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--ink3);white-space:nowrap}
+.f-bar-val{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;white-space:nowrap}
+
+/* ── AI CHAT ── */
+.ai-chat-wrap{background:#0d0d0d;border-radius:var(--r-lg);overflow:hidden}
+.ai-chat-head{padding:12px 15px;background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(232,98,10,.2));border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:9px}
+.ai-chat-msgs{height:220px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#0a0a0a;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.08) transparent}
+.ai-chips{display:flex;gap:5px;overflow-x:auto;padding:6px 10px 3px;background:#111;border-top:1px solid rgba(255,255,255,.05);scrollbar-width:none}
+.ai-chips::-webkit-scrollbar{display:none}
+.ai-inp-row{display:flex;gap:6px;padding:8px 10px;background:#111;border-top:1px solid rgba(255,255,255,.06)}
+.ai-inp{flex:1;padding:8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;font-size:12px;background:rgba(255,255,255,.05);color:#fff;outline:none;font-family:inherit}
+.ai-inp:focus{border-color:rgba(124,58,237,.5)}
+.ai-send{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--purple),#6d28d9);border:none;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cm-ai,.cm-user{display:flex;gap:7px;align-items:flex-end}
+.cm-user{flex-direction:row-reverse}
+.cm-av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.cm-bub{padding:8px 11px;border-radius:12px;font-size:12px;line-height:1.65;max-width:88%}
+.cm-bub-ai{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.88);border-radius:12px 12px 12px 3px}
+.cm-bub-ai strong{color:#c4b5fd}
+.cm-bub-user{background:rgba(124,58,237,.35);border:1px solid rgba(124,58,237,.3);color:#fff;border-radius:12px 12px 3px 12px}
+.cm-chip{white-space:nowrap;padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.65);font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;font-family:inherit;transition:all .15s}
+.cm-chip:hover{border-color:rgba(124,58,237,.5);color:#c4b5fd}
+.cm-typing{display:flex;gap:4px;align-items:center}
+.cm-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.35);animation:bounce .9s ease-in-out infinite}
+.cm-dot:nth-child(2){animation-delay:.15s}.cm-dot:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.3}40%{transform:scale(1);opacity:1}}
+
+/* ── REVENUE CALCULATOR HERO ── */
+.calc-hero{background:linear-gradient(160deg,#0f0e0c,#1e1208 40%,#0c1828 70%,#1a0a2e);padding:52px 24px 44px;position:relative;overflow:hidden}
+.calc-hero-glow-a{position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.2),transparent 65%);top:-100px;right:-80px;pointer-events:none}
+.calc-hero-glow-b{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(232,98,10,.14),transparent 65%);bottom:-80px;left:-60px;pointer-events:none}
+.calc-hero-grid{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.022) 1px,transparent 1px);background-size:28px 28px;pointer-events:none}
+
+/* ── TOGGLE SWITCH ── */
+.toggle-wrap{display:flex;align-items:center;gap:8px}
+.toggle{width:40px;height:22px;border-radius:99px;border:none;cursor:pointer;position:relative;transition:background .25s;flex-shrink:0}
+.toggle.on{background:var(--green)}
+.toggle.off{background:#d6d3d1}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;transition:left .25s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle.on::after{left:21px}
+.toggle.off::after{left:3px}
+
+/* ── COMPARISON TABLE ── */
+.comp-table{width:100%;border-collapse:collapse;font-size:12px}
+.comp-table th{background:#f8f5f0;padding:9px 12px;text-align:left;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3)}
+.comp-table td{padding:10px 12px;border-bottom:1px solid #f5f3ef}
+.comp-table tr:last-child td{border-bottom:none}
+.comp-table tr:hover td{background:#fafaf9}
+
+/* ── PRO GATE ── */
+.pro-gate{text-align:center;padding:48px 24px;background:linear-gradient(135deg,rgba(124,58,237,.05),rgba(232,98,10,.04));border:1.5px dashed #c4b5fd;border-radius:var(--r-lg)}
+.pro-gate-badge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;font-size:11px;font-weight:700;padding:5px 14px;border-radius:99px;margin-bottom:14px}
+.upgrade-btn{background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;border:none;border-radius:var(--r);padding:13px 24px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 5px 18px rgba(124,58,237,.3);transition:all .2s}
+.upgrade-btn:hover{transform:translateY(-2px);box-shadow:0 9px 26px rgba(124,58,237,.45)}
+
+/* ── RANGE INPUT ── */
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:var(--border);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--saf);cursor:pointer;box-shadow:0 2px 6px rgba(232,98,10,.3)}
+input[type=range].purple::-webkit-slider-thumb{background:var(--purple);box-shadow:0 2px 6px rgba(124,58,237,.3)}
+
+/* ── INSIGHT CARDS ── */
+.insight-strip{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;margin-bottom:18px}
+.insight-strip::-webkit-scrollbar{display:none}
+.insight-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;flex-shrink:0;min-width:230px;position:relative;overflow:hidden;cursor:pointer;transition:all .2s}
+.insight-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.07)}
+.insight-bar{position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
+.insight-priority{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;margin-bottom:7px;display:inline-block}
+.insight-text{font-size:12px;color:var(--ink2);line-height:1.6;margin-bottom:7px}
+.insight-impact{font-size:12px;font-weight:800}
+
+/* ── COMPETITOR ── */
+.comp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f3ef}
+.comp-rank{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0}
+.comp-bar-wrap{flex:1;height:7px;border-radius:4px;background:#f0ede8;overflow:hidden}
+.comp-bar-fill{height:100%;border-radius:4px}
+
+/* ── MEDIA ── */
+@media(max-width:768px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .heatmap{grid-template-columns:50px repeat(7,1fr)}
+  .nav-tabs .ntab{padding:5px 9px;font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<nav id="topnav">
+  <div class="nav-logo" onclick="goTo('calc-page')">
+    <div class="nav-mark">&#128218;</div>
+    <span class="nav-wm">Padhai<em>Spot</em></span>
+    <span class="nav-pro">PRO</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="ntab" id="tab-calc" onclick="goTo('calc-page')">&#128200; Revenue Calculator</button>
+    <button class="ntab active" id="tab-pro" onclick="goTo('pro-page')">&#127963; Business Tool</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--green);background:var(--green-l);border:1px solid #b3dfc4;border-radius:99px;padding:4px 11px">
+      <span class="live-dot"></span>Raman Hall
+    </div>
+  </div>
+</nav>
+
+<!-- ================================================================
+     PAGE 1 — AI REVENUE CALCULATOR (PUBLIC LEAD GEN)
+================================================================ -->
+<div id="calc-page" class="page">
+
+  <div class="calc-hero">
+    <div class="calc-hero-glow-a"></div>
+    <div class="calc-hero-glow-b"></div>
+    <div class="calc-hero-grid"></div>
+    <div style="max-width:900px;margin:0 auto;position:relative;z-index:1">
+      <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.4);border-radius:99px;padding:5px 15px;font-size:11px;color:#c4b5fd;font-weight:700;margin-bottom:18px">
+        &#10024; Free AI Tool &middot; No signup required
+      </div>
+      <h1 style="font-family:'Instrument Serif',Georgia,serif;font-size:clamp(28px,4.5vw,48px);font-weight:400;color:#fff;letter-spacing:-1px;line-height:1.1;margin-bottom:10px">
+        How much revenue are<br><em style="color:#fdba74;font-style:italic">you leaving on the table?</em>
+      </h1>
+      <p style="font-size:14px;color:rgba(255,255,255,.5);max-width:480px;line-height:1.75;margin-bottom:32px">
+        Enter your hall details. AI calculates your current vs optimised revenue in real time &mdash; and shows exactly what StudySpot Pro can add per month.
+      </p>
+
+      <!-- Calculator card -->
+      <div style="background:#fff;border-radius:var(--r-lg);padding:28px;box-shadow:0 24px 64px rgba(0,0,0,.35),0 0 0 1px rgba(124,58,237,.15);max-width:720px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px">
+          <!-- Seats -->
+          <div>
+            <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);display:block;margin-bottom:8px">Total seats</label>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="range" id="c-seats" min="4" max="60" value="12" oninput="calcUpdate()" style="flex:1"/>
+              <div style="width:48px;height:40px;border-radius:var(--r-sm);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800" id="c-seats-val">12</div>
+            </div>
+          </div>
+          <!-- Hourly rate -->
+          <div>
+            <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);display:block;margin-bottom:8px">Hourly rate (&#8377;)</label>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="range" id="c-rate" min="10" max="100" value="30" oninput="calcUpdate()" style="flex:1"/>
+              <div style="width:48px;height:40px;border-radius:var(--r-sm);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800" id="c-rate-val">30</div>
+            </div>
+          </div>
+          <!-- Hours open -->
+          <div>
+            <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);display:block;margin-bottom:8px">Hours open per day</label>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="range" id="c-hours" min="6" max="24" value="16" oninput="calcUpdate()" style="flex:1"/>
+              <div style="width:48px;height:40px;border-radius:var(--r-sm);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800" id="c-hours-val">16</div>
+            </div>
+          </div>
+          <!-- Avg occupancy -->
+          <div>
+            <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);display:block;margin-bottom:8px">Current occupancy (%)</label>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="range" id="c-occ" min="10" max="95" value="45" oninput="calcUpdate()" style="flex:1"/>
+              <div style="width:48px;height:40px;border-radius:var(--r-sm);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800" id="c-occ-val">45</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div style="background:linear-gradient(135deg,#f8f5f0,#fff);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:18px" id="calc-results">
+          <div style="display:grid;grid-template-columns:1fr 1px 1fr 1px 1fr;gap:0;margin-bottom:14px">
+            <div style="text-align:center;padding:0 12px">
+              <div style="font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Current monthly</div>
+              <div style="font-size:28px;font-weight:800;color:var(--ink)" id="c-current">&#8377;0</div>
+              <div style="font-size:11px;color:var(--ink3);margin-top:3px" id="c-current-sub">at 45% occ</div>
+            </div>
+            <div style="background:var(--border)"></div>
+            <div style="text-align:center;padding:0 12px">
+              <div style="font-size:11px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">&#10024; AI optimised</div>
+              <div style="font-size:28px;font-weight:800;color:var(--purple)" id="c-optimised">&#8377;0</div>
+              <div style="font-size:11px;color:var(--purple);margin-top:3px" id="c-opt-sub">at ~72% occ</div>
+            </div>
+            <div style="background:var(--border)"></div>
+            <div style="text-align:center;padding:0 12px">
+              <div style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Extra per month</div>
+              <div style="font-size:28px;font-weight:800;color:var(--green)" id="c-extra">&#8377;0</div>
+              <div style="font-size:11px;color:var(--green);margin-top:3px" id="c-roi">ROI of Pro: 0x</div>
+            </div>
+          </div>
+          <!-- Progress comparison -->
+          <div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
+              <span style="color:var(--ink3)">Current occupancy</span>
+              <span id="c-occ-lbl" style="color:var(--ink)">45%</span>
+            </div>
+            <div style="height:10px;background:#f0ede8;border-radius:5px;overflow:hidden;margin-bottom:6px">
+              <div id="c-occ-bar" style="height:10px;background:var(--saf);border-radius:5px;transition:width .5s;width:45%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
+              <span style="color:var(--purple)">&#10024; AI-optimised occupancy</span>
+              <span id="c-opt-lbl" style="color:var(--purple)">72%</span>
+            </div>
+            <div style="height:10px;background:#f0ede8;border-radius:5px;overflow:hidden">
+              <div id="c-opt-bar" style="height:10px;background:var(--purple);border-radius:5px;transition:width .5s;width:72%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- How AI does it -->
+        <div style="background:var(--purple-l);border:1px solid #c4b5fd;border-radius:var(--r-sm);padding:13px 15px;margin-bottom:18px" id="calc-ai-how">
+          <div style="font-size:11px;font-weight:800;color:var(--purple);margin-bottom:8px">&#10024; How AI adds that extra revenue</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11px" id="calc-ai-bullets"></div>
+        </div>
+
+        <button onclick="goTo('pro-page')" style="width:100%;padding:14px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 5px 18px rgba(124,58,237,.3);transition:all .2s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+          Start free trial &mdash; StudySpot Pro &#8594;
+        </button>
+        <div style="text-align:center;font-size:11px;color:var(--ink3);margin-top:9px">Rs 499/month &middot; Free for first 6 months &middot; Cancel anytime</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Optimisation breakdown section -->
+  <div class="section-wrap">
+    <div style="text-align:center;margin-bottom:32px">
+      <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:clamp(22px,3.5vw,36px);font-weight:400;margin-bottom:8px;letter-spacing:-.5px">How StudySpot AI optimises your hall</h2>
+      <p style="font-size:14px;color:var(--ink3);max-width:540px;margin:0 auto;line-height:1.75">Three engines working together &mdash; seat management, dynamic pricing, and demand prediction</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:40px">
+
+      <!-- Engine 1 -->
+      <div class="card" style="border:2px solid var(--saf);background:linear-gradient(135deg,#fffbf5,#fff)">
+        <div style="width:44px;height:44px;border-radius:13px;background:var(--saf-l);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px">&#129681;</div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:6px">Seat Optimisation</div>
+        <div style="font-size:13px;color:var(--ink3);line-height:1.75;margin-bottom:14px">AI tracks every seat&rsquo;s performance by hour and day. It tells you exactly which seats to open, close, convert to cabin, or price differently &mdash; to maximise every square foot.</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Real-time occupancy tracking per seat</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Convert underused seats to premium cabins</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Block and unblock individual seats</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Demand-based seat allocation</div>
+        </div>
+        <div style="margin-top:14px;padding:10px 12px;background:var(--saf-l);border-radius:var(--r-sm);border:1px solid #fec9a0;font-size:12px;color:var(--saf-d)">
+          <strong>Typical impact:</strong> +18% revenue by converting 2 regular seats to Rs60/hr cabin seats
+        </div>
+      </div>
+
+      <!-- Engine 2 -->
+      <div class="card" style="border:2px solid var(--purple);background:linear-gradient(135deg,#faf9ff,#fff)">
+        <div style="width:44px;height:44px;border-radius:13px;background:var(--purple-l);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px">&#128176;</div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:6px">Dynamic Pricing</div>
+        <div style="font-size:13px;color:var(--ink3);line-height:1.75;margin-bottom:14px">Charge more when demand is high (exam season, 5&ndash;9 AM slots), less when it&rsquo;s low (Tuesday afternoon). AI sets prices automatically to fill every slot at the best possible rate.</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Hourly pricing rules by day of week</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Exam season surge pricing</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Off-peak discount automation</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Monthly pass vs hourly optimisation</div>
+        </div>
+        <div style="margin-top:14px;padding:10px 12px;background:var(--purple-l);border-radius:var(--r-sm);border:1px solid #c4b5fd;font-size:12px;color:var(--purple)">
+          <strong>Typical impact:</strong> +22% revenue by adding Rs10 surge on 5&ndash;9 AM peak slots
+        </div>
+      </div>
+
+      <!-- Engine 3 -->
+      <div class="card" style="border:2px solid var(--blue);background:linear-gradient(135deg,#f8fbff,#fff)">
+        <div style="width:44px;height:44px;border-radius:13px;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px">&#128202;</div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:6px">Demand Forecasting</div>
+        <div style="font-size:13px;color:var(--ink3);line-height:1.75;margin-bottom:14px">AI predicts demand for the next 14 days using exam calendars, local events, historical patterns, and weather. Know which days to prepare extra staff, stock, and seats.</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> 14-day demand prediction</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Exam season calendar integration</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Pre-booking campaign triggers</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--green);font-weight:700">&#10003;</span> Slow day early warning alerts</div>
+        </div>
+        <div style="margin-top:14px;padding:10px 12px;background:var(--blue-l);border-radius:var(--r-sm);border:1px solid #bfdbfe;font-size:12px;color:var(--blue)">
+          <strong>Typical impact:</strong> +15% revenue by running discounts on predicted slow days before they happen
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Platform revenue share -->
+    <div class="card" style="background:linear-gradient(135deg,#0f0e0c,#1e1208);border-color:#3a3630;max-width:800px;margin:0 auto 40px">
+      <div style="text-align:center;padding:8px 0 20px">
+        <div style="font-size:22px;font-weight:800;color:#fff;font-family:'Instrument Serif',Georgia,serif;margin-bottom:6px">How StudySpot makes money with you, not from you</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.45);max-width:480px;margin:0 auto;line-height:1.7">We only charge when we add value. Our commission grows only when your revenue grows.</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px">
+        <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:16px;text-align:center">
+          <div style="font-size:26px;font-weight:800;color:var(--green);margin-bottom:4px">0%</div>
+          <div style="font-size:12px;font-weight:700;color:#fff;margin-bottom:4px">Months 1&ndash;6</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.4);line-height:1.6">Launch period. Zero commission. You keep 100% of every booking.</div>
+        </div>
+        <div style="background:rgba(255,255,255,.07);border:1px solid rgba(232,98,10,.3);border-radius:var(--r);padding:16px;text-align:center">
+          <div style="font-size:26px;font-weight:800;color:var(--saf);margin-bottom:4px">5%</div>
+          <div style="font-size:12px;font-weight:700;color:#fff;margin-bottom:4px">Months 7&ndash;12</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.4);line-height:1.6">Growth phase. Small platform fee as your bookings scale up.</div>
+        </div>
+        <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:16px;text-align:center">
+          <div style="font-size:26px;font-weight:800;color:#c4b5fd;margin-bottom:4px">8&ndash;12%</div>
+          <div style="font-size:12px;font-weight:700;color:#fff;margin-bottom:4px">Scale phase</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.4);line-height:1.6">Full platform. AI optimisation covers commission cost many times over.</div>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:var(--r-sm);padding:12px 14px;font-size:12px;color:rgba(255,255,255,.55);text-align:center;line-height:1.75">
+        &#127758; StudySpot Pro: <strong style="color:#c4b5fd">&#8377;499/month</strong> for the full business tool &middot; AI adds <strong style="color:var(--saf)">10&ndash;30% more revenue</strong> on average &middot; Tool pays for itself in 2&ndash;3 extra bookings per month
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================
+     PAGE 2 — PRO BUSINESS TOOL (PAID)
+================================================================ -->
+<div id="pro-page" class="page active">
+<div class="section-wrap">
+
+  <!-- Pro Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+        <span style="font-size:22px">&#127807;</span>
+        <h1 style="font-size:20px;font-weight:800">Raman Study Hall</h1>
+        <span style="background:var(--green-l);color:var(--green);font-size:10px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid #b3dfc4">&#9989; Verified</span>
+        <span class="nav-pro" style="font-size:10px">PRO</span>
+      </div>
+      <div style="font-size:12px;color:var(--ink3)">&#128205; Hanamkonda, Warangal &middot; 12 seats &middot; Opens 5 AM &middot; &#8377;30/hr</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="goTo('calc-page')" style="padding:8px 15px;border-radius:var(--r-sm);border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:600;color:var(--ink3);cursor:pointer">&#128200; Revenue calculator</button>
+      <button onclick="proAIInsights()" style="padding:8px 15px;border-radius:var(--r-sm);border:none;background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(124,58,237,.25)">&#10024; Get AI insights</button>
+    </div>
+  </div>
+
+  <!-- Live Stats -->
+  <div class="stats-grid" id="pro-stats"></div>
+
+  <!-- AI Insights Strip -->
+  <div class="insight-strip" id="pro-insights"></div>
+
+  <!-- Pro Tabs -->
+  <div style="display:flex;gap:3px;background:#ece9e4;border-radius:12px;padding:3px;margin-bottom:18px">
+    <button class="ntab active" id="ptab-seats" onclick="proTab('seats',this)" style="flex:1;border-radius:9px;padding:8px 0">&#129681; Seat Manager</button>
+    <button class="ntab" id="ptab-pricing" onclick="proTab('pricing',this)" style="flex:1;border-radius:9px;padding:8px 0">&#128176; Pricing AI</button>
+    <button class="ntab" id="ptab-forecast" onclick="proTab('forecast',this)" style="flex:1;border-radius:9px;padding:8px 0">&#128202; Demand Forecast</button>
+    <button class="ntab" id="ptab-revenue" onclick="proTab('revenue',this)" style="flex:1;border-radius:9px;padding:8px 0">&#128185; Revenue</button>
+    <button class="ntab" id="ptab-compete" onclick="proTab('compete',this)" style="flex:1;border-radius:9px;padding:8px 0">&#127942; Competitors</button>
+  </div>
+
+  <!-- Tab content -->
+  <div id="pro-tab-content"></div>
+
+  <!-- AI Business Chat -->
+  <div class="ai-chat-wrap" style="margin-top:4px">
+    <div class="ai-chat-head">
+      <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--purple),#6d28d9);display:flex;align-items:center;justify-content:center;font-size:14px">&#10024;</div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#fff">StudySpot Pro AI</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.4)">Seat &amp; revenue optimisation assistant</div>
+      </div>
+      <div style="margin-left:auto;font-size:10px;color:rgba(255,255,255,.3)">Powered by Claude</div>
+    </div>
+    <div id="pro-msgs" class="ai-chat-msgs"></div>
+    <div id="pro-chips" class="ai-chips"></div>
+    <div class="ai-inp-row">
+      <input id="pro-inp" class="ai-inp" placeholder="Ask about seat optimisation, pricing, demand..."/>
+      <button class="ai-send" onclick="proSend()">&#8593;</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+/* ================================================================
+   DATA
+================================================================ */
+var HALL = {
+  name:"Raman Study Hall", area:"Hanamkonda", seats:12, rate:30, opens:5, closes:23.5,
+  occ:38, revenue_today:840, revenue_week:4860, revenue_month:18640,
+  rating:5.0, reviews:263, phone:"+91 93915 46233"
+};
+
+// 12 seats with metadata
+var SEATS = [
+  {id:1, type:"regular", row:"A", status:"occupied", rate:30, revenue_month:620},
+  {id:2, type:"regular", row:"A", status:"free",     rate:30, revenue_month:540},
+  {id:3, type:"regular", row:"A", status:"occupied", rate:30, revenue_month:680},
+  {id:4, type:"cabin",   row:"A", status:"occupied", rate:60, revenue_month:1240},
+  {id:5, type:"regular", row:"B", status:"free",     rate:30, revenue_month:420},
+  {id:6, type:"regular", row:"B", status:"free",     rate:30, revenue_month:390},
+  {id:7, type:"premium", row:"B", status:"occupied", rate:45, revenue_month:920},
+  {id:8, type:"premium", row:"B", status:"occupied", rate:45, revenue_month:880},
+  {id:9, type:"regular", row:"C", status:"free",     rate:30, revenue_month:350},
+  {id:10,type:"regular", row:"C", status:"free",     rate:30, revenue_month:310},
+  {id:11,type:"cabin",   row:"C", status:"occupied", rate:60, revenue_month:1180},
+  {id:12,type:"regular", row:"C", status:"blocked",  rate:30, revenue_month:0}
+];
+
+// Hourly occupancy heatmap: [Mon,Tue,Wed,Thu,Fri,Sat,Sun]
+var HEATMAP = {
+  "5-6":   [85,40,60,35,70,90,50],
+  "6-7":   [90,55,75,45,82,95,65],
+  "7-8":   [95,72,88,68,92,98,78],
+  "8-9":   [88,80,85,75,88,96,82],
+  "9-10":  [72,75,78,72,80,90,75],
+  "10-11": [55,60,62,58,65,78,60],
+  "11-12": [45,48,50,44,55,65,50],
+  "12-13": [35,38,36,32,42,55,40],
+  "13-14": [30,34,32,28,38,50,36],
+  "14-15": [28,32,30,25,35,48,34],
+  "15-16": [38,40,38,35,45,55,42],
+  "16-17": [52,55,54,48,58,68,52],
+  "17-18": [68,65,70,62,72,78,65],
+  "18-19": [75,72,78,70,80,85,72],
+  "19-20": [70,68,74,66,76,80,68],
+  "20-21": [58,55,60,52,62,70,55],
+  "21-22": [42,40,44,38,48,55,42],
+  "22-23": [25,22,26,20,30,38,24]
+};
+
+var PRICING_SLOTS = [
+  {slot:"5-7 AM",   current:30, ai:40, demand:"Peak",   fill:94},
+  {slot:"7-9 AM",   current:30, ai:35, demand:"High",   fill:82},
+  {slot:"9-11 AM",  current:30, ai:30, demand:"Medium", fill:62},
+  {slot:"11-1 PM",  current:30, ai:25, demand:"Low",    fill:38},
+  {slot:"1-3 PM",   current:30, ai:22, demand:"Low",    fill:28},
+  {slot:"3-5 PM",   current:30, ai:28, demand:"Medium", fill:45},
+  {slot:"5-7 PM",   current:30, ai:35, demand:"High",   fill:72},
+  {slot:"7-9 PM",   current:30, ai:32, demand:"Medium", fill:58},
+  {slot:"9-11 PM",  current:30, ai:28, demand:"Low",    fill:35}
+];
+
+var FORECAST = [
+  {day:"Mon",bookings:28,predicted:34,exam:"SI prep"},
+  {day:"Tue",bookings:22,predicted:26,exam:"SSC"},
+  {day:"Wed",bookings:35,predicted:42,exam:"TSPSC"},
+  {day:"Thu",bookings:24,predicted:28,exam:"Banking"},
+  {day:"Fri",bookings:38,predicted:46,exam:"SI prep"},
+  {day:"Sat",bookings:52,predicted:58,exam:"All exams"},
+  {day:"Sun",bookings:44,predicted:50,exam:"SI prep"}
+];
+
+var COMPETITORS = [
+  {name:"Drishti Study Hall",  area:"Kazipet",       rate:25, occ:22, rating:5.0, seats:10, score:61},
+  {name:"Raman Study Hall",    area:"Hanamkonda",     rate:30, occ:38, rating:5.0, seats:12, score:78, isYou:true},
+  {name:"NXT GEN Reading Room",area:"Warangal City",  rate:35, occ:61, rating:5.0, seats:15, score:82},
+  {name:"LN Study Hall",       area:"KMC Branch",     rate:20, occ:45, rating:5.0, seats:12, score:65},
+  {name:"ASPIRE Reading Room", area:"Hanamkonda",     rate:40, occ:33, rating:4.9, seats:8,  score:71}
+];
+
+/* ================================================================
+   NAVIGATION
+================================================================ */
+function goTo(id){
+  document.querySelectorAll(".page").forEach(function(p){p.style.display="none";p.classList.remove("active");});
+  var el = document.getElementById(id); if(!el) return;
+  el.style.display = "block"; el.classList.add("active");
+  document.querySelectorAll(".ntab").forEach(function(b){b.classList.remove("active");});
+  var map = {"calc-page":"tab-calc","pro-page":"tab-pro"};
+  if(map[id]){var t=document.getElementById(map[id]);if(t)t.classList.add("active");}
+  window.scrollTo(0,0);
+}
+
+/* ================================================================
+   REVENUE CALCULATOR
+================================================================ */
+function calcUpdate(){
+  var seats = +document.getElementById("c-seats").value;
+  var rate  = +document.getElementById("c-rate").value;
+  var hours = +document.getElementById("c-hours").value;
+  var occ   = +document.getElementById("c-occ").value;
+
+  document.getElementById("c-seats-val").textContent = seats;
+  document.getElementById("c-rate-val").textContent  = rate;
+  document.getElementById("c-hours-val").textContent = hours;
+  document.getElementById("c-occ-val").textContent   = occ + "%";
+
+  var dailyCurrent  = seats * rate * hours * (occ/100);
+  var monthlyCurrent = dailyCurrent * 26;
+
+  // AI uplift model:
+  // Peak pricing adds ~22%, seat optimisation adds ~18%, demand capture adds ~15%
+  // Net: average occupancy goes to ~min(occ*1.55, 88)%
+  var aiOcc = Math.min(Math.round(occ * 1.55), 88);
+  var aiRateUpift = rate * 1.12; // avg 12% rate improvement via dynamic pricing
+  var dailyOpt  = seats * aiRateUpift * hours * (aiOcc/100);
+  var monthlyOpt = dailyOpt * 26;
+  var extra = monthlyOpt - monthlyCurrent;
+  var roi   = (extra / 499).toFixed(1);
+
+  document.getElementById("c-current").textContent   = "Rs" + Math.round(monthlyCurrent/100)*100;
+  document.getElementById("c-current-sub").textContent = "at " + occ + "% occ";
+  document.getElementById("c-optimised").textContent = "Rs" + Math.round(monthlyOpt/100)*100;
+  document.getElementById("c-opt-sub").textContent   = "at ~" + aiOcc + "% occ";
+  document.getElementById("c-extra").textContent     = "Rs" + Math.round(extra/100)*100;
+  document.getElementById("c-roi").textContent       = "Pro ROI: " + roi + "x";
+  document.getElementById("c-occ-lbl").textContent   = occ + "%";
+  document.getElementById("c-opt-lbl").textContent   = aiOcc + "%";
+  document.getElementById("c-occ-bar").style.width   = occ + "%";
+  document.getElementById("c-opt-bar").style.width   = aiOcc + "%";
+
+  var bullets = document.getElementById("calc-ai-bullets");
+  var seat_gain = Math.round(monthlyCurrent * 0.18 / 100)*100;
+  var price_gain = Math.round(monthlyCurrent * 0.22 / 100)*100;
+  var demand_gain = Math.round(monthlyCurrent * 0.15 / 100)*100;
+  bullets.innerHTML =
+    "<div style='display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.5'><span style='color:var(--green);font-weight:700;flex-shrink:0'>+Rs" + seat_gain + "</span><span style='color:#5b21b6'>Seat optimisation (convert dead seats to premium)</span></div>" +
+    "<div style='display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.5'><span style='color:var(--green);font-weight:700;flex-shrink:0'>+Rs" + price_gain + "</span><span style='color:#5b21b6'>Dynamic pricing (peak vs off-peak rates)</span></div>" +
+    "<div style='display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.5'><span style='color:var(--green);font-weight:700;flex-shrink:0'>+Rs" + demand_gain + "</span><span style='color:#5b21b6'>Demand forecasting (fill slow days before they happen)</span></div>" +
+    "<div style='display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.5'><span style='color:var(--saf);font-weight:700;flex-shrink:0'>Rs499</span><span style='color:#5b21b6'>Pro subscription cost &rarr; ROI: " + roi + "x</span></div>";
+}
+
+/* ================================================================
+   PRO TOOL — INIT
+================================================================ */
+function initPro(){
+  buildProStats();
+  buildProInsights();
+  proTab("seats", document.getElementById("ptab-seats"));
+  buildProChat();
+}
+
+function buildProStats(){
+  var el = document.getElementById("pro-stats"); if(!el) return;
+  var stats = [
+    {icon:"&#129681;",val:"5 / 12",label:"Seats occupied now",sub:"38% occupancy",delta:"+3 vs 1hr ago",dc:"var(--saf)",bg:"var(--saf-l)"},
+    {icon:"&#128176;",val:"Rs840",label:"Revenue today",sub:"7 bookings",delta:"vs Rs720 yesterday",dc:"var(--green)",bg:"var(--green-l)"},
+    {icon:"&#10024;",val:"Rs6,200",label:"AI upside this month",sub:"vs current pace",delta:"Activate to capture",dc:"var(--purple)",bg:"var(--purple-l)"},
+    {icon:"&#9200;",val:"5-7 AM",label:"Best slot today",sub:"94% booked",delta:"Add 2 seats",dc:"var(--amber)",bg:"var(--amber-l)"},
+    {icon:"&#11088;",val:"5.0",label:"Rating",sub:"263 reviews",delta:"3 new this week",dc:"var(--amber)",bg:"var(--amber-l)"},
+    {icon:"&#128202;",val:"Fri+22%",label:"Demand forecast",sub:"vs avg Friday",delta:"SI exam week",dc:"var(--blue)",bg:"var(--blue-l)"}
+  ];
+  el.innerHTML = "";
+  stats.forEach(function(s){
+    var d = document.createElement("div"); d.className = "stat-card";
+    d.innerHTML = '<div class="stat-icon" style="background:'+s.bg+'">'+s.icon+'</div>'+
+      '<div class="stat-val">'+s.val+'</div>'+
+      '<div class="stat-label">'+s.label+'</div>'+
+      '<div style="font-size:11px;color:var(--ink3);margin-top:2px">'+s.sub+'</div>'+
+      '<div class="stat-delta" style="color:'+s.dc+'">'+s.delta+'</div>';
+    el.appendChild(d);
+  });
+}
+
+function buildProInsights(){
+  var el = document.getElementById("pro-insights"); if(!el) return;
+  var insights = [
+    {priority:"HIGH",pcolor:"var(--red)",bar:"var(--red)",icon:"&#128293;",text:"5-7 AM slot is 94% booked. You could add 2 seats and earn an extra Rs1,800/month.",impact:"+Rs1,800/mo",icolor:"var(--green)"},
+    {priority:"HIGH",pcolor:"var(--red)",bar:"var(--saf)",icon:"&#128176;",text:"5-7 AM pricing at Rs30 is below market. Raise to Rs40 — demand supports it.",impact:"+Rs1,440/mo",icolor:"var(--green)"},
+    {priority:"MED",pcolor:"var(--amber)",bar:"var(--purple)",icon:"&#10024;",text:"Seats 9 and 10 have under 30% utilisation. Convert to a shared cabin at Rs55/hr.",impact:"+Rs960/mo",icolor:"var(--purple)"},
+    {priority:"MED",pcolor:"var(--amber)",bar:"var(--blue)",icon:"&#128202;",text:"SI exam in 42 days. Predicted 35% demand spike. Set surge pricing now.",impact:"+Rs2,100 exam month",icolor:"var(--blue)"},
+    {priority:"LOW",pcolor:"var(--green)",bar:"var(--green)",icon:"&#11088;",text:"3 new 5-star reviews. Reply within 24hrs to boost search ranking by 40%.",impact:"Visibility boost",icolor:"var(--green)"}
+  ];
+  el.innerHTML = "";
+  insights.forEach(function(ins){
+    var d = document.createElement("div"); d.className = "insight-card";
+    d.innerHTML = '<div class="insight-bar" style="background:'+ins.bar+'"></div>'+
+      '<span class="insight-priority" style="background:'+ins.pcolor+'22;color:'+ins.pcolor+'">'+ins.priority+'</span>'+
+      '<div style="font-size:17px;margin-bottom:5px">'+ins.icon+'</div>'+
+      '<div class="insight-text">'+ins.text+'</div>'+
+      '<div class="insight-impact" style="color:'+ins.icolor+'">'+ins.impact+' &rarr;</div>';
+    el.appendChild(d);
+  });
+}
+
+/* ── TABS ── */
+function proTab(id, btn){
+  document.querySelectorAll("#pro-page .ntab").forEach(function(b){b.classList.remove("active");});
+  if(btn) btn.classList.add("active");
+  var content = document.getElementById("pro-tab-content");
+  if(id==="seats")    proTabSeats(content);
+  if(id==="pricing")  proTabPricing(content);
+  if(id==="forecast") proTabForecast(content);
+  if(id==="revenue")  proTabRevenue(content);
+  if(id==="compete")  proTabCompete(content);
+}
+
+/* ── SEAT MANAGER ── */
+function proTabSeats(el){
+  var html = '<div style="display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start">';
+
+  // Left: seat map
+  html += '<div>';
+  html += '<div class="card">';
+  html += '<div class="card-title">&#129681; Live seat map &nbsp;<span style="font-size:10px;font-weight:600;color:var(--ink3)">Click any seat to manage</span><div style="display:flex;gap:7px;margin-left:auto;font-size:10px;font-weight:700">';
+  html += '<span style="color:var(--green)">&#9679; Free(7)</span>';
+  html += '<span style="color:var(--saf)">&#9679; Occupied(3)</span>';
+  html += '<span style="color:var(--purple)">&#9679; Cabin(2)</span>';
+  html += '<span style="color:var(--amber)">&#9679; Premium(0)</span>';
+  html += '<span style="color:var(--ink3)">&#9679; Blocked(1)</span>';
+  html += '</div></div>';
+  // Seat grid by row
+  ["A","B","C"].forEach(function(row){
+    var rowSeats = SEATS.filter(function(s){return s.row===row;});
+    html += '<div style="margin-bottom:10px"><div style="font-size:10px;font-weight:700;color:var(--ink3);margin-bottom:6px">Row '+row+'</div>';
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
+    rowSeats.forEach(function(s){
+      var bgMap = {regular:s.status==="occupied"?"var(--saf-l)":s.status==="free"?"var(--green-l)":"#f0ede8", cabin:"var(--purple-l)", premium:"var(--amber-l)"};
+      var bcMap = {regular:s.status==="occupied"?"#fec9a0":s.status==="free"?"#b3dfc4":"var(--border)", cabin:"#c4b5fd", premium:"#e8d59f"};
+      var cMap  = {regular:s.status==="occupied"?"var(--saf)":s.status==="free"?"var(--green)":"var(--ink3)", cabin:"var(--purple)", premium:"var(--amber)"};
+      var typeIcon = s.type==="cabin"?"&#128682;":s.type==="premium"?"&#11088;":s.status==="blocked"?"&#128683;":s.status==="occupied"?"&#128100;":"&#9989;";
+      html += '<div class="seat-btn '+s.type+(s.type==="regular"?" "+s.status:"")+'" onclick="manageSeat('+s.id+')" style="background:'+bgMap[s.type]+';border-color:'+bcMap[s.type]+';color:'+cMap[s.type]+'">';
+      html += typeIcon+'<div style="font-size:8px;margin-top:2px">S'+s.id+'</div>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+  });
+  html += '</div>';
+
+  // Heatmap
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128293; Occupancy heatmap <span style="font-size:10px;font-weight:500;color:var(--ink3)">% booked by hour &amp; day</span></div>';
+  html += '<div class="heatmap">';
+  // Day headers
+  html += '<div class="hm-label"></div>';
+  ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(function(d){
+    html += '<div class="hm-day-label">'+d+'</div>';
+  });
+  // Hour rows
+  Object.keys(HEATMAP).forEach(function(hour){
+    var vals = HEATMAP[hour];
+    html += '<div class="hm-label">'+hour+'</div>';
+    vals.forEach(function(v){
+      var intensity = v/100;
+      var r = Math.round(232 * intensity + 248 * (1-intensity));
+      var g = Math.round(98  * intensity + 245 * (1-intensity));
+      var b = Math.round(10  * intensity + 240 * (1-intensity));
+      var textColor = intensity > 0.5 ? "#fff" : "#7a7068";
+      html += '<div class="hm-cell" style="background:rgb('+r+','+g+','+b+');color:'+textColor+'" title="'+hour+': '+v+'%">'+v+'</div>';
+    });
+  });
+  html += '</div></div>';
+  html += '</div>'; // end left col
+
+  // Right: seat detail + AI recommendations
+  html += '<div>';
+  html += '<div class="card" id="seat-detail-card">';
+  html += '<div class="card-title">&#128270; Seat analysis</div>';
+  html += '<div style="font-size:12px;color:var(--ink3);padding:8px 0">Click any seat on the map to see its performance and AI recommendations.</div>';
+  html += '</div>';
+
+  html += '<div class="card" style="background:linear-gradient(135deg,var(--purple-l),#fff);border-color:#c4b5fd">';
+  html += '<div class="card-title" style="color:var(--purple)">&#10024; AI seat recommendations</div>';
+  var recs = [
+    {seats:"Seats 9, 10",action:"Convert to shared cabin (Rs55/hr)",impact:"+Rs960/mo",priority:"High"},
+    {seats:"5-7 AM all seats",action:"Add 2 temporary seats (fold-up)",impact:"+Rs1,800/mo",priority:"High"},
+    {seats:"Seat 12",action:"Unblock &mdash; demand supports it",impact:"+Rs310/mo",priority:"Med"},
+    {seats:"Seat 7, 8 (premium)",action:"Raise to Rs50/hr &mdash; 92% booked",impact:"+Rs480/mo",priority:"Med"},
+  ];
+  recs.forEach(function(r){
+    var pc = r.priority==="High"?"var(--red)":"var(--amber)";
+    html += '<div style="padding:9px 0;border-bottom:1px solid #f0ebff"><div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">'+
+      '<span style="font-size:10px;font-weight:700;color:'+pc+';background:'+pc+'22;padding:2px 7px;border-radius:99px">'+r.priority+'</span>'+
+      '<span style="font-size:12px;font-weight:700">'+r.seats+'</span></div>'+
+      '<div style="font-size:11px;color:var(--ink2)">'+r.action+'</div>'+
+      '<div style="font-size:11px;font-weight:800;color:var(--green);margin-top:3px">'+r.impact+'</div></div>';
+  });
+  html += '<button onclick="proApplyAllRecs()" style="width:100%;margin-top:12px;padding:10px;border-radius:var(--r-sm);border:none;background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(124,58,237,.2)">&#10024; Apply all AI recommendations</button>';
+  html += '</div>';
+
+  // Seat revenue table
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128185; Revenue per seat (this month)</div>';
+  html += '<table class="comp-table" style="width:100%"><thead><tr><th>Seat</th><th>Type</th><th>Revenue</th><th>Occ%</th></tr></thead><tbody>';
+  SEATS.forEach(function(s){
+    var occ = s.type==="cabin"?78:s.type==="premium"?88:s.status==="blocked"?0:Math.round(20+Math.random()*60);
+    html += '<tr><td style="font-weight:700">S'+s.id+'</td>'+
+      '<td><span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:'+(s.type==="cabin"?"var(--purple-l);color:var(--purple)":s.type==="premium"?"var(--amber-l);color:var(--amber)":s.status==="blocked"?"#f0ede8;color:var(--ink3)":"var(--green-l);color:var(--green)")+'">'+(s.type==="blocked"?"blocked":s.type)+'</span></td>'+
+      '<td style="font-weight:700">Rs'+s.revenue_month+'</td>'+
+      '<td style="color:'+(occ>60?"var(--green)":occ>35?"var(--amber)":"var(--red)")+'">'+occ+'%</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  html += '</div>'; // right col
+
+  html += '</div>'; // grid
+  el.innerHTML = html;
+}
+
+function manageSeat(id){
+  var seat = SEATS.find(function(s){return s.id===id;});
+  if(!seat) return;
+  var card = document.getElementById("seat-detail-card");
+  var occ = seat.type==="cabin"?78:seat.type==="premium"?88:seat.status==="blocked"?0:Math.round(25+id*6);
+  var aiRec = seat.status==="blocked"?"Unblock — demand is strong on Fri-Sat":
+              seat.type==="regular"&&occ<35?"Consider converting to cabin or premium seat":
+              seat.type==="regular"&&occ>75?"Raise rate to Rs"+(seat.rate+10)+"/hr — high demand":
+              "Performing well. No changes needed.";
+  var aiImpact = seat.status==="blocked"?"+Rs310/mo":
+                 seat.type==="regular"&&occ<35?"+Rs"+(seat.type==="regular"?480:0)+"/mo by upgrading":
+                 seat.type==="regular"&&occ>75?"+Rs"+(seat.rate*10)+"/mo from rate increase":
+                 "Optimised";
+  card.innerHTML = '<div class="card-title">&#129681; Seat '+id+' &mdash; Row '+seat.row+'</div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
+      '<div style="background:#f8f5f0;border-radius:var(--r-sm);padding:10px;text-align:center"><div style="font-size:18px;font-weight:800">Rs'+seat.revenue_month+'</div><div style="font-size:10px;color:var(--ink3)">This month</div></div>'+
+      '<div style="background:#f8f5f0;border-radius:var(--r-sm);padding:10px;text-align:center"><div style="font-size:18px;font-weight:800">'+occ+'%</div><div style="font-size:10px;color:var(--ink3)">Avg occ</div></div>'+
+    '</div>'+
+    '<div style="background:var(--purple-l);border:1px solid #c4b5fd;border-radius:var(--r-sm);padding:10px;margin-bottom:12px">'+
+      '<div style="font-size:10px;font-weight:700;color:var(--purple);margin-bottom:4px">&#10024; AI recommendation</div>'+
+      '<div style="font-size:12px;color:var(--purple)">'+aiRec+'</div>'+
+      '<div style="font-size:12px;font-weight:800;color:var(--green);margin-top:4px">'+aiImpact+'</div>'+
+    '</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+      (seat.status==="blocked"
+        ?'<button data-sid="'+id+'" data-act="unblock" onclick="seatAction(+this.dataset.sid,this.dataset.act)" style="flex:1;padding:8px;border-radius:var(--r-sm);border:none;background:var(--green);color:#fff;font-size:11px;font-weight:700;cursor:pointer">Unblock</button>'
+        :'<button data-sid="'+id+'" data-act="block" onclick="seatAction(+this.dataset.sid,this.dataset.act)" style="flex:1;padding:8px;border-radius:var(--r-sm);border:none;background:var(--red-l);color:var(--red);border:1px solid #fca5a5;font-size:11px;font-weight:700;cursor:pointer">Block</button>')+
+      '<button data-sid="'+id+'" data-act="cabin" onclick="seatAction(+this.dataset.sid,this.dataset.act)" style="flex:1;padding:8px;border-radius:var(--r-sm);border:none;background:var(--purple-l);color:var(--purple);border:1px solid #c4b5fd;font-size:11px;font-weight:700;cursor:pointer">Make cabin</button>'+
+      '<button data-sid="'+id+'" data-act="premium" onclick="seatAction(+this.dataset.sid,this.dataset.act)" style="flex:1;padding:8px;border-radius:var(--r-sm);border:none;background:var(--amber-l);color:var(--amber);border:1px solid #e8d59f;font-size:11px;font-weight:700;cursor:pointer">Make premium</button>'+
+    '</div>';
+}
+
+function seatAction(id, action){
+  var seat = SEATS.find(function(s){return s.id===id;});
+  if(!seat) return;
+  if(action==="block"){seat.status="blocked";seat.type="regular";}
+  else if(action==="unblock"){seat.status="free";seat.type="regular";}
+  else if(action==="cabin"){seat.type="cabin";seat.status="free";seat.rate=60;}
+  else if(action==="premium"){seat.type="premium";seat.status="free";seat.rate=45;}
+  proTabSeats(document.getElementById("pro-tab-content"));
+  manageSeat(id);
+}
+
+function proApplyAllRecs(){
+  // Seats 9, 10 to cabin
+  SEATS.forEach(function(s){
+    if(s.id===9||s.id===10){s.type="cabin";s.rate=55;}
+    if(s.id===12){s.status="free";}
+  });
+  proTabSeats(document.getElementById("pro-tab-content"));
+  alert("All AI recommendations applied! Seats 9+10 converted to cabin (Rs55/hr), Seat 12 unblocked. Estimated impact: +Rs3,070/month");
+}
+
+/* ── PRICING AI ── */
+function proTabPricing(el){
+  var html = '<div style="display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start">';
+
+  // Left: slot pricing
+  html += '<div>';
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128176; Slot pricing &nbsp;<span style="font-size:10px;font-weight:600;color:var(--ink3)">Drag to adjust &middot; Purple = AI suggested</span>'+
+    '<button id="ai-pricing-toggle" onclick="toggleAIPricing()" style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:99px;border:1.5px solid #c4b5fd;background:var(--purple-l);color:var(--purple);cursor:pointer;margin-left:auto">&#10024; AI auto-price: OFF</button></div>';
+
+  PRICING_SLOTS.forEach(function(ps, i){
+    var demandColor = ps.demand==="Peak"?"var(--red)":ps.demand==="High"?"var(--saf)":ps.demand==="Medium"?"var(--amber)":"var(--blue)";
+    var aiDiff = ps.ai - ps.current;
+    html += '<div class="price-slot" id="pslot-'+i+'">';
+    html += '<div class="price-slot-head">';
+    html += '<span class="price-slot-time">'+ps.slot+'</span>';
+    html += '<span class="price-badge" style="background:'+demandColor+'22;color:'+demandColor+'">'+ps.demand+' demand</span>';
+    html += '<span style="font-size:11px;color:var(--ink3);margin-left:4px">'+ps.fill+'% booked</span>';
+    if(aiDiff!==0) html += '<span class="price-ai-badge">AI: Rs'+ps.ai+' ('+(aiDiff>0?'+':'')+aiDiff+')</span>';
+    html += '</div>';
+    html += '<div class="price-bar-wrap">';
+    html += '<div class="price-bar" onclick="adjustPrice('+i+',event)"><div class="price-fill" id="pfill-'+i+'" style="width:'+(ps.current-10)/90*100+'%;background:'+demandColor+'"></div></div>';
+    html += '<span class="price-val" id="pval-'+i+'">Rs'+ps.current+'</span>';
+    html += '</div>';
+    html += '</div>';
+  });
+  html += '</div>'; // card
+
+  // Revenue impact of AI pricing
+  var currentMonthlyRev = PRICING_SLOTS.reduce(function(sum,ps){return sum+ps.fill/100*ps.current*HALL.seats*2*26;},0);
+  var aiMonthlyRev = PRICING_SLOTS.reduce(function(sum,ps){return sum+ps.fill/100*ps.ai*HALL.seats*2*26;},0);
+  var gain = Math.round((aiMonthlyRev - currentMonthlyRev)/100)*100;
+
+  html += '<div class="card" style="background:linear-gradient(135deg,var(--purple-l),#fff);border-color:#c4b5fd">';
+  html += '<div class="card-title" style="color:var(--purple)">&#128200; Pricing impact analysis</div>';
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">';
+  html += '<div style="text-align:center;background:#fff;border-radius:var(--r-sm);padding:12px"><div style="font-size:20px;font-weight:800">Rs'+Math.round(currentMonthlyRev/100)*100+'</div><div style="font-size:10px;color:var(--ink3)">Current monthly (pricing)</div></div>';
+  html += '<div style="text-align:center;background:var(--purple-l);border-radius:var(--r-sm);padding:12px"><div style="font-size:20px;font-weight:800;color:var(--purple)">Rs'+Math.round(aiMonthlyRev/100)*100+'</div><div style="font-size:10px;color:var(--purple)">AI-optimised monthly</div></div>';
+  html += '</div>';
+  html += '<div style="font-size:13px;font-weight:800;color:var(--green);text-align:center;margin-bottom:12px">&#10024; AI pricing adds ~Rs'+gain+'/month</div>';
+  html += '<button onclick="applyAIPricing()" style="width:100%;padding:10px;border-radius:var(--r-sm);border:none;background:linear-gradient(135deg,var(--purple),#6d28d9);color:#fff;font-size:13px;font-weight:700;cursor:pointer">Apply AI pricing to all slots</button>';
+  html += '</div>';
+  html += '</div>'; // left col
+
+  // Right: pricing rules
+  html += '<div>';
+  html += '<div class="card">';
+  html += '<div class="card-title">&#9881; Pricing rules</div>';
+  var rules = [
+    {name:"Exam season surge",desc:"Raise all prices 20% in 6 weeks before major exams",status:true,color:"var(--saf)"},
+    {name:"Off-peak discount",desc:"10% discount Mon-Thu 11AM-4PM automatically",status:false,color:"var(--blue)"},
+    {name:"Weekend premium",desc:"Rs5 extra on Sat-Sun all day",status:true,color:"var(--purple)"},
+    {name:"Monthly pass discount",desc:"20% off for students who book 20+ hrs/month",status:false,color:"var(--green)"},
+    {name:"Last-minute fill",desc:"If slot <30% full 2hrs before, auto-discount 15%",status:false,color:"var(--amber)"}
+  ];
+  rules.forEach(function(r,i){
+    html += '<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f5f3ef">';
+    html += '<div style="flex:1"><div style="font-size:12px;font-weight:700">'+r.name+'</div><div style="font-size:11px;color:var(--ink3);line-height:1.5;margin-top:2px">'+r.desc+'</div></div>';
+    html += '<button class="toggle '+(r.status?"on":"off")+'" id="rule-toggle-'+i+'" onclick="toggleRule('+i+',this)"></button>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Demand-based pricing chart
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128200; Current vs AI pricing</div>';
+  PRICING_SLOTS.forEach(function(ps){
+    var max = 80;
+    html += '<div style="margin-bottom:7px"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="font-weight:600">'+ps.slot+'</span><span style="color:var(--ink3)">Current Rs'+ps.current+' &rarr; AI Rs'+ps.ai+'</span></div>';
+    html += '<div style="position:relative;height:8px;background:#f0ede8;border-radius:4px;overflow:hidden">';
+    html += '<div style="position:absolute;left:0;top:0;height:8px;border-radius:4px;width:'+(ps.current/max*100)+'%;background:var(--ink3);opacity:.4"></div>';
+    html += '<div style="position:absolute;left:0;top:0;height:8px;border-radius:4px;width:'+(ps.ai/max*100)+'%;background:var(--purple)"></div>';
+    html += '</div></div>';
+  });
+  html += '</div>';
+  html += '</div>'; // right col
+
+  html += '</div>'; // grid
+  el.innerHTML = html;
+}
+
+var _aiPricingOn = false;
+function toggleAIPricing(){
+  _aiPricingOn = !_aiPricingOn;
+  var btn = document.getElementById("ai-pricing-toggle");
+  if(btn) btn.textContent = "&#10024; AI auto-price: " + (_aiPricingOn?"ON":"OFF");
+  if(_aiPricingOn) applyAIPricing();
+}
+
+function applyAIPricing(){
+  PRICING_SLOTS.forEach(function(ps,i){
+    ps.current = ps.ai;
+    var fill = document.getElementById("pfill-"+i);
+    var val  = document.getElementById("pval-"+i);
+    if(fill) fill.style.width = (ps.ai-10)/90*100 + "%";
+    if(val)  val.textContent  = "Rs" + ps.ai;
+  });
+  alert("AI pricing applied to all slots! Estimated monthly revenue increase: ~Rs2,880");
+}
+
+function adjustPrice(i, evt){
+  var slot = PRICING_SLOTS[i]; if(!slot) return;
+  var bar = evt.currentTarget;
+  var rect = bar.getBoundingClientRect();
+  var pct = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+  var newRate = Math.round(10 + pct * 90);
+  slot.current = newRate;
+  var fill = document.getElementById("pfill-"+i);
+  var val  = document.getElementById("pval-"+i);
+  if(fill) fill.style.width = pct*100 + "%";
+  if(val)  val.textContent  = "Rs" + newRate;
+}
+
+function toggleRule(i, btn){
+  btn.classList.toggle("on");
+  btn.classList.toggle("off");
+}
+
+/* ── DEMAND FORECAST ── */
+function proTabForecast(el){
+  var maxBookings = Math.max.apply(null, FORECAST.map(function(f){return Math.max(f.bookings,f.predicted);}));
+  var html = '<div style="display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start">';
+
+  // Left: forecast chart
+  html += '<div>';
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128202; 7-day demand forecast <span style="font-size:10px;font-weight:500;color:var(--ink3)">Grey = actual &middot; Orange = AI predicted</span></div>';
+
+  // Bar chart
+  html += '<div style="display:flex;align-items:flex-end;gap:12px;height:120px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)">';
+  FORECAST.forEach(function(f){
+    var ha = Math.round(f.bookings/maxBookings*110);
+    var hp = Math.round(f.predicted/maxBookings*110);
+    html += '<div style="flex:1;display:flex;gap:3px;align-items:flex-end;position:relative">';
+    html += '<div style="flex:1;height:'+ha+'px;background:var(--ink3);opacity:.35;border-radius:4px 4px 0 0;position:relative"><span style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;color:var(--ink3);white-space:nowrap">'+f.bookings+'</span></div>';
+    html += '<div style="flex:1;height:'+hp+'px;background:var(--saf);border-radius:4px 4px 0 0;position:relative"><span style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;color:var(--saf);white-space:nowrap">'+f.predicted+'</span></div>';
+    html += '<span style="position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--ink3);white-space:nowrap">'+f.day+'</span>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Exam calendar
+  html += '<div style="font-size:12px;font-weight:800;margin-bottom:10px">&#127919; Upcoming exam dates &mdash; demand impact</div>';
+  var exams = [
+    {name:"SI 2026 Written",date:"Aug 14-15",impact:"+85%",color:"var(--red)"},
+    {name:"TSPSC Group 2",  date:"Aug 28",   impact:"+45%",color:"var(--saf)"},
+    {name:"SSC CGL Tier 1", date:"Sep 2-5",   impact:"+38%",color:"var(--amber)"},
+    {name:"RRB NTPC CBT",   date:"Sep 18",    impact:"+28%",color:"var(--blue)"},
+    {name:"Banking IBPS PO",date:"Oct 5-6",   impact:"+22%",color:"var(--green)"}
+  ];
+  exams.forEach(function(e){
+    html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f5f3ef">';
+    html += '<div style="width:8px;height:8px;border-radius:50%;background:'+e.color+';flex-shrink:0"></div>';
+    html += '<div style="flex:1"><div style="font-size:12px;font-weight:700">'+e.name+'</div><div style="font-size:11px;color:var(--ink3)">'+e.date+'</div></div>';
+    html += '<div style="font-size:13px;font-weight:800;color:'+e.color+'">'+e.impact+'</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // AI actions
+  html += '<div class="card" style="background:var(--saf-l);border-color:#fec9a0">';
+  html += '<div class="card-title" style="color:var(--saf-d)">&#9889; AI-triggered actions</div>';
+  var actions = [
+    {trigger:"7 days before SI exam","action":"Enable 20% surge pricing for all slots","status":"Scheduled"},
+    {trigger:"When occ prediction > 80%","action":"Send fill-up alert to waiting students","status":"Active"},
+    {trigger:"Monday morning","action":"Send weekly WhatsApp blast to student groups","status":"Active"},
+    {trigger:"If Fri predicted < 40%","action":"Auto-discount 10% on Thursday night","status":"Scheduled"}
+  ];
+  actions.forEach(function(a){
+    html += '<div style="padding:8px 0;border-bottom:1px solid rgba(232,98,10,.1)">';
+    html += '<div style="font-size:11px;color:var(--ink3);margin-bottom:2px">WHEN: '+a.trigger+'</div>';
+    html += '<div style="font-size:12px;font-weight:700">'+a.action+'</div>';
+    html += '<span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;background:'+(a.status==="Active"?"var(--green-l);color:var(--green)":"var(--blue-l);color:var(--blue)")+'">'  +a.status+'</span>';
+    html += '</div>';
+  });
+  html += '</div>';
+  html += '</div>'; // left
+
+  // Right: next 7 days detail
+  html += '<div>';
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128197; Next 7 days detail</div>';
+  FORECAST.forEach(function(f){
+    var confidence = 85 + Math.round(Math.random()*10);
+    html += '<div style="padding:10px 0;border-bottom:1px solid #f5f3ef">';
+    html += '<div style="display:flex;justify-content:space-between;margin-bottom:5px">';
+    html += '<div style="font-size:13px;font-weight:700">'+f.day+'</div>';
+    html += '<div style="font-size:12px;font-weight:800;color:var(--saf)">'+f.predicted+' bookings predicted</div>';
+    html += '</div>';
+    html += '<div style="font-size:11px;color:var(--ink3);margin-bottom:5px">&#127919; '+f.exam+'&middot; '+confidence+'% confidence</div>';
+    html += '<div style="height:6px;background:#f0ede8;border-radius:3px;overflow:hidden">';
+    html += '<div style="height:6px;border-radius:3px;width:'+(f.predicted/maxBookings*100)+'%;background:'+( f.predicted>45?"var(--saf)":f.predicted>35?"var(--amber)":"var(--blue)")+';transition:width .5s"></div>';
+    html += '</div></div>';
+  });
+  html += '</div>';
+
+  html += '<div class="card" style="background:var(--purple-l);border-color:#c4b5fd">';
+  html += '<div class="card-title" style="color:var(--purple)">&#10024; AI revenue forecast</div>';
+  var totalPredicted = FORECAST.reduce(function(s,f){return s+f.predicted;},0);
+  var revenueEst = totalPredicted * HALL.rate * 2;
+  var revenueAI = Math.round(revenueEst * 1.28 / 100) * 100;
+  html += '<div style="text-align:center;margin-bottom:12px">';
+  html += '<div style="font-size:24px;font-weight:800;color:var(--purple)">Rs'+revenueAI+'</div>';
+  html += '<div style="font-size:11px;color:var(--purple)">Estimated next 7 days (AI optimised)</div>';
+  html += '</div>';
+  html += '<div style="font-size:12px;color:var(--purple);line-height:1.75">Based on '+totalPredicted+' predicted bookings, AI surge pricing for SI exam prep week, and weekend premium rates.</div>';
+  html += '</div>';
+  html += '</div>'; // right
+
+  html += '</div>'; // grid
+  el.innerHTML = html;
+}
+
+/* ── REVENUE ── */
+function proTabRevenue(el){
+  var months = ["Feb","Mar","Apr","May","Jun","Jul*"];
+  var actual  = [9200,11400,13800,15600,18640,0];
+  var potential = [14000,17200,20800,23500,28000,29500];
+  var ai_opt  = [12100,14900,18200,20600,24200,25800];
+  var maxVal = Math.max.apply(null, potential);
+
+  var html = '<div class="card">';
+  html += '<div class="card-title">&#128185; Revenue: actual vs potential vs AI-optimised</div>';
+
+  // Chart
+  html += '<div style="display:flex;align-items:flex-end;gap:10px;height:140px;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--border)">';
+  months.forEach(function(m,i){
+    html += '<div style="flex:1;display:flex;gap:2px;align-items:flex-end;position:relative">';
+    // Potential (background)
+    var hp = Math.round(potential[i]/maxVal*130);
+    html += '<div style="position:absolute;bottom:0;left:0;right:0;height:'+hp+'px;background:#f0ede8;border-radius:4px 4px 0 0"></div>';
+    // AI optimised
+    var ha = Math.round(ai_opt[i]/maxVal*130);
+    html += '<div style="position:absolute;bottom:0;left:4px;right:4px;height:'+ha+'px;background:rgba(124,58,237,.3);border-radius:4px 4px 0 0"></div>';
+    // Actual
+    var hc = actual[i]?Math.round(actual[i]/maxVal*130):0;
+    if(hc) html += '<div style="position:absolute;bottom:0;left:8px;right:8px;height:'+hc+'px;background:var(--saf);border-radius:4px 4px 0 0"><span style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;color:var(--saf);white-space:nowrap">Rs'+Math.round(actual[i]/1000)+'K</span></div>';
+    html += '<span style="position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--ink3);white-space:nowrap">'+m+'</span>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Legend
+  html += '<div style="display:flex;gap:16px;font-size:11px;font-weight:600;margin-bottom:16px">';
+  html += '<span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--saf);vertical-align:middle;margin-right:4px"></span>Actual revenue</span>';
+  html += '<span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:rgba(124,58,237,.35);vertical-align:middle;margin-right:4px"></span>AI-optimised</span>';
+  html += '<span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#f0ede8;vertical-align:middle;margin-right:4px"></span>Full potential</span>';
+  html += '</div>';
+  html += '</div>';
+
+  // Monthly breakdown
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">';
+
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128200; This month breakdown</div>';
+  var items = [
+    {label:"Regular seats (10)",val:"Rs12,400",pct:67},
+    {label:"Cabin seats (2)",val:"Rs4,200",pct:23},
+    {label:"Monthly passes (3)",val:"Rs1,800",pct:10},
+    {label:"Walk-ins",val:"Rs240",pct:1}
+  ];
+  items.forEach(function(it){
+    html += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span>'+it.label+'</span><span style="font-weight:700">'+it.val+'</span></div>';
+    html += '<div style="height:6px;background:#f0ede8;border-radius:3px;overflow:hidden"><div style="height:6px;background:var(--saf);border-radius:3px;width:'+it.pct+'%"></div></div></div>';
+  });
+  html += '</div>';
+
+  html += '<div class="card" style="background:var(--purple-l);border-color:#c4b5fd">';
+  html += '<div class="card-title" style="color:var(--purple)">&#10024; AI revenue gap</div>';
+  html += '<div style="margin-bottom:12px">';
+  html += '<div style="font-size:11px;color:var(--ink3);margin-bottom:4px">Current monthly revenue</div>';
+  html += '<div style="font-size:22px;font-weight:800">Rs18,640</div>';
+  html += '</div>';
+  html += '<div style="margin-bottom:12px">';
+  html += '<div style="font-size:11px;color:var(--purple);margin-bottom:4px">AI-optimised potential</div>';
+  html += '<div style="font-size:22px;font-weight:800;color:var(--purple)">Rs24,200</div>';
+  html += '</div>';
+  html += '<div style="background:#fff;border-radius:var(--r-sm);padding:10px;text-align:center">';
+  html += '<div style="font-size:24px;font-weight:800;color:var(--green)">+Rs5,560/mo</div>';
+  html += '<div style="font-size:11px;color:var(--ink3);margin-top:2px">You are leaving this on the table</div>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '</div>'; // 2-col grid
+
+  // StudySpot commission model
+  html += '<div class="card" style="background:linear-gradient(135deg,#0f0e0c,#1e1208);border-color:#3a3630">';
+  html += '<div class="card-title" style="color:#fff">&#128200; StudySpot commission &amp; your net revenue</div>';
+  html += '<table class="comp-table" style="color:#fff"><thead><tr style="background:rgba(255,255,255,.06)"><th style="color:rgba(255,255,255,.5)">Period</th><th style="color:rgba(255,255,255,.5)">Gross</th><th style="color:rgba(255,255,255,.5)">Commission</th><th style="color:rgba(255,255,255,.5)">Your net</th><th style="color:rgba(255,255,255,.5)">AI adds</th></tr></thead><tbody>';
+  var commRows = [
+    {period:"Months 1-6",gross:"Rs18,640",pct:"0%",net:"Rs18,640",ai:"+Rs5,560"},
+    {period:"Months 7-12",gross:"Rs24,200",pct:"5%",net:"Rs22,990",ai:"+Rs4,350"},
+    {period:"Scale phase",gross:"Rs32,000",pct:"8%",net:"Rs29,440",ai:"+Rs7,800"},
+  ];
+  commRows.forEach(function(r){
+    html += '<tr><td style="color:rgba(255,255,255,.7)">'+r.period+'</td><td style="color:#fff;font-weight:700">'+r.gross+'</td><td style="color:var(--saf)">'+r.pct+'</td><td style="color:var(--green);font-weight:700">'+r.net+'</td><td style="color:#c4b5fd;font-weight:700">'+r.ai+'</td></tr>';
+  });
+  html += '</tbody></table>';
+  html += '</div>';
+
+  el.innerHTML = html;
+}
+
+/* ── COMPETITORS ── */
+function proTabCompete(el){
+  var sorted = COMPETITORS.slice().sort(function(a,b){return b.score-a.score;});
+  var maxScore = 100;
+
+  var html = '<div style="display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start">';
+
+  html += '<div>';
+  html += '<div class="card">';
+  html += '<div class="card-title">&#127942; Competitive ranking &mdash; Warangal study halls</div>';
+
+  sorted.forEach(function(c, i){
+    html += '<div class="comp-row">';
+    html += '<div class="comp-rank" style="background:'+(c.isYou?"var(--saf)":"#f0ede8")+';color:'+(c.isYou?"#fff":"var(--ink3)")+'">'+(i+1)+'</div>';
+    html += '<div style="flex:1;min-width:0">';
+    html += '<div style="font-size:13px;font-weight:700">'+(c.isYou?'<span style="background:var(--saf);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;margin-right:5px">YOU</span>':'')+c.name+'</div>';
+    html += '<div style="font-size:11px;color:var(--ink3)">'+c.area+' &middot; Rs'+c.rate+'/hr &middot; '+c.seats+' seats &middot; '+c.occ+'% occ</div>';
+    html += '<div style="margin-top:5px"><div class="comp-bar-wrap"><div class="comp-bar-fill" style="width:'+c.score+'%;background:'+(c.isYou?"var(--saf)":"var(--ink3)")+';opacity:'+(c.isYou?1:.4)+'"></div></div></div>';
+    html += '</div>';
+    html += '<div style="text-align:right;padding-left:10px"><div style="font-size:18px;font-weight:800;color:'+(c.isYou?"var(--saf)":"var(--ink)")+'">'+ c.score+'</div><div style="font-size:10px;color:var(--ink3)">PadhaiScore</div></div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Comparison table
+  html += '<div class="card">';
+  html += '<div class="card-title">&#128300; Side-by-side comparison</div>';
+  html += '<table class="comp-table"><thead><tr><th>Metric</th><th style="color:var(--saf)">Raman (You)</th><th>NXT GEN</th><th>Drishti</th></tr></thead><tbody>';
+  var metrics = [
+    ["Rate/hr","Rs30","Rs35","Rs25"],
+    ["Monthly pass","Rs600","Rs700","Rs500"],
+    ["Seats","12","15","10"],
+    ["Occ %","38%","61%","22%"],
+    ["Rating","5.0 &#9733;","5.0 &#9733;","5.0 &#9733;"],
+    ["Opens","5 AM","6 AM","24hr"],
+    ["Cabin","Yes","No","Yes"],
+    ["24hr","No","No","Yes"]
+  ];
+  metrics.forEach(function(r){
+    html += '<tr><td>'+r[0]+'</td><td style="color:var(--saf);font-weight:700">'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  html += '</div>'; // left
+
+  // Right: AI competitive recommendations
+  html += '<div>';
+  html += '<div class="card" style="background:var(--purple-l);border-color:#c4b5fd">';
+  html += '<div class="card-title" style="color:var(--purple)">&#10024; AI competitive strategy</div>';
+
+  var strategies = [
+    {title:"5 AM advantage",desc:"You and LN are the only halls opening at 5 AM. Double down — market this aggressively. Students preparing for morning shifts book here specifically.",impact:"Differentiation from 3 competitors",icon:"&#128293;"},
+    {title:"Occupancy gap vs NXT GEN",desc:"NXT GEN is at 61% vs your 38%. Their WiFi is the main driver. Upgrade your WiFi speed and advertise it — online mock test students are your biggest growth segment.",impact:"Could close 15% occ gap",icon:"&#128241;"},
+    {title:"Pricing sweet spot",desc:"At Rs30/hr you&rsquo;re in the middle. Your ratings match the top halls. AI recommends Rs35/hr for peak slots — market will support it.",impact:"+Rs1,200/mo",icon:"&#128176;"},
+    {title:"Monthly pass underpriced",desc:"Rs600/month is lowest in market. LN is Rs400 (budget) and NXT GEN is Rs700. Move to Rs650 — still competitive, Rs50/student extra.",impact:"+Rs450/mo",icon:"&#128197;"}
+  ];
+
+  strategies.forEach(function(s){
+    html += '<div style="padding:11px 0;border-bottom:1px solid rgba(124,58,237,.12)">';
+    html += '<div style="display:flex;align-items:center;gap:7px;margin-bottom:4px"><span style="font-size:16px">'+s.icon+'</span><div style="font-size:13px;font-weight:700">'+s.title+'</div></div>';
+    html += '<div style="font-size:11px;color:var(--ink2);line-height:1.6;margin-bottom:4px">'+s.desc+'</div>';
+    html += '<div style="font-size:11px;font-weight:700;color:var(--green)">'+s.impact+'</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Your PadhaiScore breakdown
+  html += '<div class="card">';
+  html += '<div class="card-title">&#127942; Your PadhaiScore: 78/100</div>';
+  var scoreItems = [
+    {label:"Occupancy",score:38,max:100,color:"var(--saf)"},
+    {label:"Pricing",score:72,max:100,color:"var(--purple)"},
+    {label:"Rating",score:100,max:100,color:"var(--green)"},
+    {label:"Reviews",score:88,max:100,color:"var(--green)"},
+    {label:"Photos",score:40,max:100,color:"var(--amber)"},
+    {label:"Response rate",score:60,max:100,color:"var(--blue)"}
+  ];
+  scoreItems.forEach(function(si){
+    html += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:3px"><span>'+si.label+'</span><span style="color:'+si.color+'">'+si.score+'/100</span></div>';
+    html += '<div style="height:6px;background:#f0ede8;border-radius:3px;overflow:hidden"><div style="height:6px;border-radius:3px;width:'+si.score+'%;background:'+si.color+'"></div></div></div>';
+  });
+  html += '<div style="font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.65">&#128247; Adding 3 more photos would add ~8 points to your score and significantly boost search ranking.</div>';
+  html += '</div>';
+
+  html += '</div>'; // right
+  html += '</div>'; // grid
+  el.innerHTML = html;
+}
+
+/* ================================================================
+   PRO AI CHAT
+================================================================ */
+var _proBusy = false, _proHist = [];
+
+function buildProChat(){
+  var msgs = document.getElementById("pro-msgs"); if(!msgs) return;
+  proAddMsg("ai","Namaskaram! &#128075; I&rsquo;ve analysed Raman Study Hall&rsquo;s data.  **Key finding:** You&rsquo;re leaving Rs5,560/month on the table. Here&rsquo;s how to capture it:  1. Raise 5-7 AM to Rs40 &rarr; **+Rs1,440/mo** 2. Convert seats 9+10 to cabin &rarr; **+Rs960/mo** 3. Apply demand pricing rules &rarr; **+Rs2,880/mo**  What would you like to optimise first?");
+  proSetChips(["Optimise my pricing","Best seats to upgrade","Fill slow Tuesdays","Predict next week","Prepare for SI exam rush","How to beat NXT GEN"]);
+}
+
+function proAddMsg(role, text){
+  var msgs = document.getElementById("pro-msgs"); if(!msgs) return;
+  var row = document.createElement("div"); row.className = role==="user"?"cm-user":"cm-ai";
+  var av = document.createElement("div"); av.className = "cm-av";
+  av.style.background = role==="user"?"rgba(124,58,237,.4)":"linear-gradient(135deg,#7c3aed,#6d28d9)";
+  av.textContent = role==="user"?"U":"&#10024;";
+  var bub = document.createElement("div"); bub.className = "cm-bub "+(role==="user"?"cm-bub-user":"cm-bub-ai");
+  bub.innerHTML = bold(text.replace(/\n/g,"<br>"));
+
+  row.appendChild(av); row.appendChild(bub); msgs.appendChild(row); msgs.scrollTop = msgs.scrollHeight;
+}
+
+function bold(t){return String(t||"").replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>");}
+
+function proSetChips(list){
+  var el = document.getElementById("pro-chips"); if(!el) return; el.innerHTML = "";
+  list.forEach(function(c){
+    var b = document.createElement("button"); b.className = "cm-chip"; b.textContent = c;
+    b.onclick = function(){var i=document.getElementById("pro-inp");if(i){i.value=c;proSend();}};
+    el.appendChild(b);
+  });
+}
+
+function proFallback(q){
+  var l = q.toLowerCase();
+  if(/pricing|price|rate/.test(l)) return "**Pricing recommendation for Raman Hall:**<br><br>Your 5-7 AM slot at Rs30 is underpriced. 94% booked and students will pay Rs40. That single change adds **Rs1,440/month**.<br><br>Full AI pricing:<br>5-9 AM: Rs40 (peak) &bull; 9AM-4PM: Rs25 (off-peak) &bull; 4-9PM: Rs35 (evening) &bull; Exam weeks: +20%";
+  if(/seat|upgrade|cabin/.test(l)) return "**Seat upgrade analysis:**<br><br>Seats 9 and 10 have 28% occupancy at Rs30/hr. Convert to shared cabin at Rs55/hr to:<br>&bull; Attract UPSC/TSPSC students who need privacy<br>&bull; Generate **Rs960/month extra**<br>&bull; You already have 2 cabins at 78% occ - demand exists.";
+  if(/tuesday|slow|low|fill/.test(l)) return "**Filling slow Tuesdays:**<br><br>1. **10% Monday night discount** - auto-message to unbooked students - converts 4 extra bookings<br>2. **Group study package** - Rs50/person for 3+ students, min 2hrs<br>3. **Tuesday mock test series** - creates habit booking";
+  if(/next week|forecast|predict/.test(l)) return "**Next 7-day forecast:**<br><br>Total predicted: **247 bookings** - Rs4,940 revenue<br>Highest: **Friday** (SI exam prep week, +22% above avg)<br>Lowest: **Tuesday** (set discount today)<br>AI action: Enable Rs5 Friday surge + 10% Tuesday discount = **+Rs480 net**";
+  if(/si exam|exam rush|exam season/.test(l)) return "**SI 2026 exam season strategy (42 days away):**<br><br>&bull; Set surge pricing +20% from Aug 1<br>&bull; Open waiting list for 5-7 AM<br>&bull; Add 2 fold-up seats for exam month (+Rs1,800)<br>&bull; WhatsApp blast: Book your Aug slots now<br><br>Expected exam month revenue: **Rs28,000-32,000** vs normal Rs18,640";
+  if(/nxt gen|competitor|beat|compete/.test(l)) return "**How to beat NXT GEN Reading Room:**<br><br>NXT GEN is 61% occ vs your 38%. Their edge is WiFi.<br><br>**Your 3 advantages:**<br>1. 5 AM opening - no competitor matches this<br>2. 5.0 stars with 263 reviews (4x their count)<br>3. Cheaper monthly pass (Rs600 vs Rs700)<br><br>**Action:** Advertise 5 AM, upgrade WiFi, add online mock test ready tag";
+  return "I can help with pricing optimisation, seat upgrades, demand forecasting, or competitive strategy. What is your biggest revenue question?";
+}
+
+</script>
+</body>
+</html>

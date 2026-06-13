@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>StudySpot — WhatsApp Integration</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#0f0e0c;--ink2:#3a3630;--ink3:#7a7068;--paper:#f8f5f0;--border:#e8e3db;--saf:#e8620a;--saf-l:#fdf3ec;--saf-d:#c4510a;--green:#16a34a;--green-l:#edf7f1;--blue:#1a60c8;--blue-l:#eef3fd;--wa:#25d366;--wa-l:#e8fdf0;--wa-d:#128c7e;--r:14px;--r-sm:9px;--r-lg:22px}
+body{font-family:"Outfit",system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes slideup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* NAV */
+#topnav{position:sticky;top:0;z-index:200;background:rgba(248,245,240,.96);backdrop-filter:blur(18px);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;padding:0 24px;gap:12px}
+.nav-logo{display:flex;align-items:center;gap:8px}
+.nav-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#25d366,#128c7e);display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav-tabs{display:flex;gap:3px;margin:0 auto}
+.ntab{padding:6px 14px;border-radius:99px;border:none;background:transparent;font-size:12px;font-weight:600;color:var(--ink3);cursor:pointer;transition:all .18s}
+.ntab:hover{background:var(--wa-l);color:var(--wa-d)}
+.ntab.active{background:var(--wa);color:#fff}
+
+/* PAGES */
+.page{display:none;min-height:calc(100vh - 56px)}
+.page.active{display:block}
+.section{max-width:960px;margin:0 auto;padding:28px 18px}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;margin-bottom:14px}
+.card-title{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+/* WA PHONE MOCKUP */
+.wa-phone{background:#111;border-radius:36px;padding:12px;width:280px;flex-shrink:0;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.wa-screen{background:#e5ddd5;border-radius:26px;overflow:hidden;height:520px;display:flex;flex-direction:column}
+.wa-topbar{background:#075e54;padding:10px 14px;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.wa-avatar{width:34px;height:34px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;font-size:16px}
+.wa-chat-area{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.wa-msg{max-width:85%;padding:8px 11px;border-radius:12px;font-size:11px;line-height:1.6;position:relative}
+.wa-msg.in{background:#fff;border-radius:2px 12px 12px 12px;align-self:flex-start}
+.wa-msg.out{background:#dcf8c6;border-radius:12px 2px 12px 12px;align-self:flex-end}
+.wa-msg .wa-time{font-size:9px;color:rgba(0,0,0,.4);margin-top:3px;text-align:right}
+.wa-msg strong{font-weight:700}
+.wa-typing{background:#fff;border-radius:12px;padding:8px 12px;display:flex;gap:3px;align-items:center;align-self:flex-start}
+.wa-dot{width:6px;height:6px;border-radius:50%;background:#aaa;animation:blink .9s infinite}
+.wa-dot:nth-child(2){animation-delay:.15s}.wa-dot:nth-child(3){animation-delay:.3s}
+.wa-inp-bar{background:#f0f0f0;padding:7px 10px;display:flex;align-items:center;gap:7px;flex-shrink:0}
+.wa-inp{flex:1;background:#fff;border-radius:20px;padding:7px 13px;font-size:11px;border:none;outline:none;font-family:inherit}
+.wa-send{width:34px;height:34px;border-radius:50%;background:#25d366;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+
+/* TEMPLATE CARDS */
+.tmpl-card{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:10px;transition:all .2s}
+.tmpl-card:hover{border-color:#25d366;box-shadow:0 4px 16px rgba(37,211,102,.12)}
+.tmpl-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tmpl-cat{font-size:10px;font-weight:700;padding:2px 9px;border-radius:99px}
+.tmpl-name{font-size:14px;font-weight:800;flex:1}
+.tmpl-body{background:#f8f5f0;border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.8;color:var(--ink2);margin-bottom:10px;white-space:pre-wrap;font-family:inherit;border-left:3px solid #25d366}
+.tmpl-vars{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.tmpl-var{background:var(--blue-l);color:var(--blue);font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;font-family:'Courier New',monospace}
+.copy-btn{padding:7px 14px;border-radius:var(--r-sm);border:1.5px solid #25d366;background:var(--wa-l);color:var(--wa-d);font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.copy-btn:hover{background:#25d366;color:#fff}
+
+/* STATUS STEPS */
+.step-row{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.step-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0}
+.step-body{flex:1}
+.step-title{font-size:14px;font-weight:800;margin-bottom:3px}
+.step-desc{font-size:12px;color:var(--ink3);line-height:1.7}
+.step-action{margin-top:7px}
+.action-btn{padding:7px 16px;border-radius:var(--r-sm);border:none;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+
+/* CHATBOT FLOW */
+.flow-wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.flow-sidebar{width:200px;flex-shrink:0}
+.flow-btn{width:100%;text-align:left;padding:9px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:#fff;font-size:12px;font-weight:600;cursor:pointer;margin-bottom:6px;transition:all .15s;color:var(--ink2)}
+.flow-btn:hover{border-color:#25d366;background:var(--wa-l)}
+.flow-btn.active{background:#25d366;color:#fff;border-color:#25d366}
+
+/* WATI CONFIG */
+.config-field{margin-bottom:12px}
+.config-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);display:block;margin-bottom:4px}
+.config-input{width:100%;border:2px solid var(--border);border-radius:var(--r-sm);padding:10px 13px;font-size:13px;font-weight:500;outline:none;font-family:inherit;transition:border-color .2s}
+.config-input:focus{border-color:#25d366}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:#25d366;color:#fff;padding:11px 18px;border-radius:var(--r);font-size:13px;font-weight:600;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<nav id="topnav">
+  <div class="nav-logo">
+    <div class="nav-mark">&#128172;</div>
+    <span style="font-size:15px;font-weight:800">Padhai<span style="color:var(--wa-d)">Spot</span> <span style="color:var(--wa)">WhatsApp</span></span>
+  </div>
+  <div class="nav-tabs">
+    <button class="ntab active" onclick="goTo('templates-page',this)">&#128203; Templates</button>
+    <button class="ntab" onclick="goTo('chatbot-page',this)">&#129302; AI Chatbot</button>
+    <button class="ntab" onclick="goTo('setup-page',this)">&#9881;&#65039; Setup Guide</button>
+    <button class="ntab" onclick="goTo('config-page',this)">&#128272; Configuration</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 1 — WHATSAPP TEMPLATES
+══════════════════════════════════════════════ -->
+<div id="templates-page" class="page active">
+<div class="section">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 style="font-family:'Instrument Serif',Georgia,serif;font-size:28px;font-weight:400;margin-bottom:4px">WhatsApp Templates</h1>
+      <p style="font-size:13px;color:var(--ink3)">10 Meta-approved format templates &middot; Ready to submit to WATI &middot; Copy and paste</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <span class="status-pill" style="background:#fee2e2;color:#dc2626">&#9679; Awaiting Meta approval</span>
+      <button onclick="copyAllTemplates()" style="padding:8px 16px;border-radius:var(--r-sm);border:none;background:#25d366;color:#fff;font-size:12px;font-weight:700;cursor:pointer">&#128203; Export all 10</button>
+    </div>
+  </div>
+
+  <div id="template-list"></div>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 2 — AI CHATBOT
+══════════════════════════════════════════════ -->
+<div id="chatbot-page" class="page">
+<div class="section">
+
+  <div style="margin-bottom:24px">
+    <h1 style="font-family:'Instrument Serif',Georgia,serif;font-size:28px;font-weight:400;margin-bottom:4px">AI WhatsApp Chatbot</h1>
+    <p style="font-size:13px;color:var(--ink3)">Powered by Claude &middot; Handles bookings, queries, and support entirely on WhatsApp</p>
+  </div>
+
+  <div class="flow-wrap">
+    <!-- Sidebar: conversation flows -->
+    <div class="flow-sidebar">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:8px">Try a flow</div>
+      <button class="flow-btn active" id="flow-book" onclick="loadFlow('book',this)">&#128197; Book a seat</button>
+      <button class="flow-btn" id="flow-search" onclick="loadFlow('search',this)">&#128269; Find a hall</button>
+      <button class="flow-btn" id="flow-cancel" onclick="loadFlow('cancel',this)">&#10060; Cancel booking</button>
+      <button class="flow-btn" id="flow-status" onclick="loadFlow('status',this)">&#128203; Booking status</button>
+      <button class="flow-btn" id="flow-owner" onclick="loadFlow('owner',this)">&#127963; Owner query</button>
+      <button class="flow-btn" id="flow-exam" onclick="loadFlow('exam',this)">&#127891; Exam prep help</button>
+    </div>
+
+    <!-- Phone mockup -->
+    <div class="wa-phone">
+      <div class="wa-screen">
+        <div class="wa-topbar">
+          <div class="wa-avatar">&#128218;</div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#fff">StudySpot</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.65)">&#9679; Online</div>
+          </div>
+        </div>
+        <div class="wa-chat-area" id="wa-msgs"></div>
+        <div class="wa-inp-bar">
+          <input class="wa-inp" id="wa-inp" placeholder="Type a message..."/>
+          <button class="wa-send" onclick="waSend()">&#10148;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow description -->
+    <div style="flex:1;min-width:240px">
+      <div class="card" id="flow-desc">
+        <div class="card-title">&#128197; Book a seat flow</div>
+        <div style="font-size:13px;color:var(--ink2);line-height:1.8" id="flow-desc-text">
+          Student types "book" or "seat" &rarr; AI asks which hall &rarr; shows available slots &rarr; confirms date and time &rarr; sends booking confirmation with ID.
+        </div>
+        <div style="margin-top:12px;padding:10px 12px;background:var(--wa-l);border-radius:var(--r-sm);border:1px solid rgba(37,211,102,.25);font-size:12px;color:var(--wa-d)">
+          <strong>Trigger words:</strong> book, seat, reserve, slot, study room
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">&#9889; What the AI handles automatically</div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Booking confirmations &amp; IDs</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Hall recommendations by need</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Slot availability queries</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Cancellation requests</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Pricing and timing queries</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Exam prep recommendations</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Telugu + English (bilingual)</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="color:var(--wa);font-size:16px">&#10003;</span> Escalate to human when needed</div>
+        </div>
+      </div>
+
+      <div class="card" style="background:linear-gradient(135deg,#0f0e0c,#1e1208);border-color:#3a3630">
+        <div class="card-title" style="color:#fff">&#128202; Expected impact</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:rgba(255,255,255,.06);border-radius:var(--r-sm);padding:12px;text-align:center">
+            <div style="font-size:22px;font-weight:800;color:#25d366">80%</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px">queries auto-resolved</div>
+          </div>
+          <div style="background:rgba(255,255,255,.06);border-radius:var(--r-sm);padding:12px;text-align:center">
+            <div style="font-size:22px;font-weight:800;color:var(--saf)">3x</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px">booking conversion</div>
+          </div>
+          <div style="background:rgba(255,255,255,.06);border-radius:var(--r-sm);padding:12px;text-align:center">
+            <div style="font-size:22px;font-weight:800;color:#c4b5fd">24/7</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px">available to students</div>
+          </div>
+          <div style="background:rgba(255,255,255,.06);border-radius:var(--r-sm);padding:12px;text-align:center">
+            <div style="font-size:22px;font-weight:800;color:var(--saf)">0</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px">extra staff needed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 3 — SETUP GUIDE
+══════════════════════════════════════════════ -->
+<div id="setup-page" class="page">
+<div class="section" style="max-width:720px">
+
+  <div style="margin-bottom:28px">
+    <h1 style="font-family:'Instrument Serif',Georgia,serif;font-size:28px;font-weight:400;margin-bottom:4px">WATI Setup Guide</h1>
+    <p style="font-size:13px;color:var(--ink3)">Step-by-step to activate WhatsApp for StudySpot &middot; Estimated time: 2-3 days (Meta approval)</p>
+  </div>
+
+  <div id="setup-steps"></div>
+
+  <div class="card" style="background:linear-gradient(135deg,#25d366,#128c7e);border-color:#128c7e;margin-top:8px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:32px">&#128172;</span>
+      <div>
+        <div style="font-size:15px;font-weight:800;color:#fff;margin-bottom:3px">After setup — what activates automatically</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.75);line-height:1.7">
+          Booking confirmations &rarr; student gets WA instantly &middot;
+          Hall owner gets booking alert &middot;
+          1-hour reminders &middot;
+          Cancellation notices &middot;
+          Weekly revenue summary to owners
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 4 — CONFIGURATION
+══════════════════════════════════════════════ -->
+<div id="config-page" class="page">
+<div class="section" style="max-width:640px">
+
+  <div style="margin-bottom:24px">
+    <h1 style="font-family:'Instrument Serif',Georgia,serif;font-size:28px;font-weight:400;margin-bottom:4px">WATI Configuration</h1>
+    <p style="font-size:13px;color:var(--ink3)">Paste your WATI credentials — the platform activates WhatsApp instantly</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#128272; WATI API credentials</div>
+    <div class="config-field">
+      <label class="config-label">WATI API Endpoint</label>
+      <input class="config-input" id="cfg-endpoint" placeholder="https://live-mt-server.wati.io/YOUR_ID" type="url"/>
+    </div>
+    <div class="config-field">
+      <label class="config-label">WATI API Token</label>
+      <input class="config-input" id="cfg-token" placeholder="eyJhbGciOiJIUzI1Ni..." type="password"/>
+    </div>
+    <div class="config-field">
+      <label class="config-label">StudySpot WhatsApp Number</label>
+      <input class="config-input" id="cfg-number" placeholder="+91 XXXXX XXXXX" type="tel"/>
+    </div>
+    <button onclick="saveConfig()" style="width:100%;padding:12px;border-radius:var(--r-sm);border:none;background:#25d366;color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px">Save &amp; activate WhatsApp</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#9989; Template activation status</div>
+    <div id="template-status"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#9881; Automation settings</div>
+    <div id="automation-settings"></div>
+  </div>
+
+  <div class="card" style="background:var(--wa-l);border-color:rgba(37,211,102,.3)">
+    <div class="card-title" style="color:var(--wa-d)">&#128172; Test your integration</div>
+    <div style="display:flex;gap:9px">
+      <input class="config-input" id="test-phone" placeholder="+91 your phone number" type="tel" style="flex:1"/>
+      <button onclick="sendTestMessage()" style="padding:10px 18px;border-radius:var(--r-sm);border:none;background:#25d366;color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Send test</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   WHATSAPP TEMPLATES — 10 Meta-approved format messages
+================================================================ */
+var WA_TEMPLATES = [
+  {
+    id: "booking_confirmation",
+    name: "booking_confirmation",
+    category: "UTILITY",
+    catColor: "#1a60c8",
+    catBg: "#eef3fd",
+    label: "Booking Confirmation",
+    trigger: "On every confirmed booking",
+    body: `Hi {{1}}! ✅ Your seat is confirmed at *{{2}}*.
+
+📍 *{{3}}*, Warangal
+📅 Date: *{{4}}*
+⏰ Slot: *{{5}}*
+🎫 Booking ID: *{{6}}*
+💰 Pay at hall: ₹{{7}}
+
+Show your Booking ID at the entrance.
+Need help? Reply to this message.
+
+_StudySpot — studyspot.in_`,
+    vars: ["student_name","hall_name","hall_area","booking_date","booking_slot","booking_id","amount"]
+  },
+  {
+    id: "booking_reminder",
+    name: "booking_reminder",
+    category: "UTILITY",
+    catColor: "#1a60c8",
+    catBg: "#eef3fd",
+    label: "1-Hour Reminder",
+    trigger: "60 minutes before slot",
+    body: `⏰ Reminder, {{1}}!
+
+Your study session at *{{2}}* starts in *1 hour*.
+
+🕐 Slot: *{{3}}*
+📍 Address: {{4}}
+📞 Hall: {{5}}
+🎫 Show ID: *{{6}}*
+
+_Don't forget your charger and water bottle!_ 💪
+
+_StudySpot_`,
+    vars: ["student_name","hall_name","slot_time","hall_address","hall_phone","booking_id"]
+  },
+  {
+    id: "booking_cancelled",
+    name: "booking_cancelled",
+    category: "UTILITY",
+    catColor: "#dc2626",
+    catBg: "#fee2e2",
+    label: "Booking Cancelled",
+    trigger: "On cancellation",
+    body: `Hi {{1}}, your booking has been cancelled.
+
+❌ *Booking ID:* {{2}}
+🏛️ *Hall:* {{3}}
+📅 *Was:* {{4}} · {{5}}
+
+{{6}}
+
+Book another slot anytime 👇
+studyspot.in
+
+_StudySpot_`,
+    vars: ["student_name","booking_id","hall_name","date","slot","refund_status"]
+  },
+  {
+    id: "welcome_student",
+    name: "welcome_student",
+    category: "MARKETING",
+    catColor: "#16a34a",
+    catBg: "#edf7f1",
+    label: "Student Welcome",
+    trigger: "First booking / first message",
+    body: `Namaskaram {{1}}! 🙏
+
+Welcome to *StudySpot* — Warangal's study room network.
+
+I'm your AI booking assistant. I can help you:
+📍 Find the best hall near you
+📅 Book a seat instantly
+🔥 Track your study streak
+🎯 Prep for {{2}}
+
+Type *HALLS* to see all 5 verified halls
+Type *BOOK* to make a booking
+Type *HELP* for all commands
+
+_Study smart. Clear {{2}}. 💪_`,
+    vars: ["student_name","exam_type"]
+  },
+  {
+    id: "slot_sold_out",
+    name: "slot_sold_out",
+    category: "UTILITY",
+    catColor: "#b87000",
+    catBg: "#fdf6e3",
+    label: "Slot Sold Out Alert",
+    trigger: "When requested slot fills up",
+    body: `Hi {{1}}, that slot just filled up! 😅
+
+*{{2}}* at {{3}} on {{4}} is now full.
+
+🟢 *Available alternatives:*
+{{5}}
+
+Reply with a number to book that slot instantly, or visit studyspot.in
+
+_StudySpot_`,
+    vars: ["student_name","slot_time","hall_name","date","alternatives_list"]
+  },
+  {
+    id: "owner_new_booking",
+    name: "owner_new_booking",
+    category: "UTILITY",
+    catColor: "#16a34a",
+    catBg: "#edf7f1",
+    label: "Owner — New Booking",
+    trigger: "Owner gets this on each booking",
+    body: `📥 *New booking at {{1}}!*
+
+👤 Student: *{{2}}*
+📞 Phone: {{3}}
+📅 Date: *{{4}}*
+⏰ Slot: *{{5}}*
+🎫 Booking ID: *{{6}}*
+💰 Collect: ₹{{7}} at arrival
+
+✅ Please confirm seat is ready by {{5}}.
+Student will show Booking ID at entrance.
+
+_StudySpot_`,
+    vars: ["hall_name","student_name","student_phone","date","slot","booking_id","amount"]
+  },
+  {
+    id: "owner_weekly_summary",
+    name: "owner_weekly_summary",
+    category: "MARKETING",
+    catColor: "#7c3aed",
+    catBg: "#f5f3ff",
+    label: "Owner — Weekly Summary",
+    trigger: "Every Monday 9 AM",
+    body: `📊 *{{1}} — Weekly Report*
+_{{2}}_
+
+💰 Revenue: *₹{{3}}*
+📅 Bookings: *{{4}}*
+📈 Occupancy: *{{5}}%*
+⭐ Best slot: *{{6}}*
+
+🤖 *AI tip:* {{7}}
+
+View full analytics 👇
+studyspot.in/owner
+
+_StudySpot Pro_`,
+    vars: ["hall_name","week_dates","revenue","bookings","occupancy","best_slot","ai_tip"]
+  },
+  {
+    id: "otp_verification",
+    name: "otp_verification",
+    category: "AUTHENTICATION",
+    catColor: "#e8620a",
+    catBg: "#fdf3ec",
+    label: "OTP Verification",
+    trigger: "On student login",
+    body: `🔐 *Your StudySpot OTP*
+
+*{{1}}*
+
+Valid for 10 minutes.
+Do not share with anyone.
+
+If you didn't request this, ignore this message.
+
+_StudySpot_`,
+    vars: ["otp_code"]
+  },
+  {
+    id: "streak_milestone",
+    name: "streak_milestone",
+    category: "MARKETING",
+    catColor: "#e8620a",
+    catBg: "#fdf3ec",
+    label: "Streak Milestone",
+    trigger: "Day 7, 14, 21, 30 streaks",
+    body: `🔥 *{{1}}-day streak, {{2}}!*
+
+You're in the top *{{3}}%* of StudySpot students.
+
+📊 *Your stats:*
+Sessions: {{4}} | Hours: {{5}} | Streak: {{1}} days
+
+🎯 At this pace you'll be ready for *{{6}}* by {{7}}.
+
+Keep it up! Book tomorrow's slot 👇
+studyspot.in
+
+_StudySpot_`,
+    vars: ["streak_days","student_name","top_percent","total_sessions","total_hours","exam_type","exam_date"]
+  },
+  {
+    id: "exam_countdown",
+    name: "exam_countdown",
+    category: "MARKETING",
+    catColor: "#7c3aed",
+    catBg: "#f5f3ff",
+    label: "Exam Countdown",
+    trigger: "30, 14, 7, 3 days before exam",
+    body: `⏳ *{{1}} days to {{2}}, {{3}}!*
+
+Based on your prep tracker:
+✅ Strong: {{4}}
+⚠️ Needs work: {{5}}
+
+🎯 *AI recommendation:* Book the *5-7 AM slot* at Raman Hall this week — quietest time, best for GK revision.
+
+Book now 👇
+studyspot.in
+
+_StudySpot_`,
+    vars: ["days_left","exam_name","student_name","strong_subjects","weak_subjects"]
+  }
+];
+
+/* ================================================================
+   CHATBOT FLOWS
+================================================================ */
+var FLOWS = {
+  book: {
+    title: "Book a seat flow",
+    desc: "Student types 'book' or 'seat' → AI asks which hall → shows available slots → confirms date and time → sends booking confirmation with ID.",
+    trigger: "Trigger words: book, seat, reserve, slot, study room",
+    messages: [
+      {role:"out", text:"Hi, I want to book a study room for tomorrow 5 AM", delay:0},
+      {role:"in",  text:"Namaskaram! 🙏 Great choice for early morning prep.\n\n*Available halls near you:*\n\n1️⃣ Raman Hall — 0.8km · ₹30/hr · 38% full\n2️⃣ Drishti Hall — 1.9km · ₹25/hr · 22% full\n3️⃣ NXT GEN — 2.4km · ₹35/hr · 61% full\n\nReply with *1, 2, or 3* to select a hall 👆", delay:1200},
+      {role:"out", text:"1", delay:2800},
+      {role:"in",  text:"✅ *Raman Study Hall* selected!\n\n*Available slots tomorrow (Mon 9 Jun):*\n\n🟢 5-7 AM (2 seats left)\n🟢 7-9 AM (4 seats left)\n🟡 9-11 AM (1 seat left)\n\nWhich slot? Reply *5AM*, *7AM*, or *9AM*", delay:4200},
+      {role:"out", text:"5AM", delay:5800},
+      {role:"in",  text:"📋 *Confirm your booking:*\n\n🏛️ Raman Study Hall, Hanamkonda\n📅 Tomorrow, Mon 9 Jun\n⏰ 5-7 AM\n💰 ₹60 (pay at hall)\n\nReply *YES* to confirm or *NO* to change", delay:7200},
+      {role:"out", text:"YES", delay:8800},
+      {role:"in",  text:"✅ *Booking confirmed!*\n\n🎫 *Booking ID: SS-847291*\nShow this at the entrance.\n\n📍 Sai Puja Complex, Kishanpura, Hanamkonda\n📞 +91 93915 46233\n\n⏰ Reminder sent 1 hour before.\n\nAll the best with your SI prep! 💪\n\n_StudySpot_", delay:10200}
+    ]
+  },
+  search: {
+    title: "Find a hall flow",
+    desc: "Student describes what they need → AI recommends the best match with reasoning → quick book option.",
+    trigger: "Trigger words: find, hall, room, AC, 24hr, quiet, near",
+    messages: [
+      {role:"out", text:"Which hall is open 24 hours?", delay:0},
+      {role:"in",  text:"🌙 *24-hour study halls in Warangal:*\n\n✅ *Drishti Study Hall* — Kazipet\n📍 1.9km from you\n💰 ₹25/hr · ₹500/month\n🔑 AC + Private cabins\n⭐ 5.0 stars (73 reviews)\n\nOnly hall open 24/7 in Warangal!\n\nWant to book a slot? Reply *BOOK DRISHTI*", delay:1200},
+      {role:"out", text:"What about AC halls under Rs500 monthly?", delay:2800},
+      {role:"in",  text:"❄️ *AC halls with monthly pass under ₹500:*\n\n1️⃣ *Drishti Hall* — ₹500/mo · Kazipet\n2️⃣ *Raman Hall* — ₹600/mo · Hanamkonda\n3️⃣ *LN Hall* — ₹400/mo · KMC Branch ⭐ Cheapest!\n\nAll 3 have AC. LN is most affordable but not 24hr.\n\nWhich would you like to book?", delay:4500}
+    ]
+  },
+  cancel: {
+    title: "Cancel booking flow",
+    desc: "Student sends booking ID → AI verifies → cancels → confirms policy and refund status.",
+    trigger: "Trigger words: cancel, cancellation, stop, don't want",
+    messages: [
+      {role:"out", text:"I want to cancel my booking SS-847291", delay:0},
+      {role:"in",  text:"I found your booking:\n\n🎫 *SS-847291*\n🏛️ Raman Study Hall\n📅 Today · 5-7 AM\n💰 ₹60\n\n⚠️ *Cancellation policy:*\nFree if cancelled 1+ hour before slot.\nYour slot starts in 3 hours — *free cancellation* ✅\n\nConfirm cancel? Reply *CONFIRM CANCEL* or *KEEP*", delay:1200},
+      {role:"out", text:"CONFIRM CANCEL", delay:2800},
+      {role:"in",  text:"✅ *Booking SS-847291 cancelled.*\n\nNo charge applied — cancelled more than 1 hour before slot.\n\nHope to see you at StudySpot soon! Book again anytime 👇\nstudyspot.in\n\n_StudySpot_", delay:4200}
+    ]
+  },
+  status: {
+    title: "Booking status flow",
+    desc: "Student asks about their booking → AI retrieves from database → shows full details.",
+    trigger: "Trigger words: status, my booking, check booking",
+    messages: [
+      {role:"out", text:"What's my booking status?", delay:0},
+      {role:"in",  text:"I'll look up your bookings. What's your registered phone number?", delay:1000},
+      {role:"out", text:"+91 98765 43210", delay:2200},
+      {role:"in",  text:"📋 *Your bookings for +91 98765 43210:*\n\n1. ✅ *SS-847291* — Confirmed\nRaman Hall · Tomorrow 5-7 AM · ₹60\n\n2. ✅ *SS-112849* — Confirmed\nDrishti Hall · Thu 12 Jun · 9-11 AM · ₹50\n\nAll upcoming. Need to change or cancel? Reply with the Booking ID.", delay:3800}
+    ]
+  },
+  owner: {
+    title: "Owner query flow",
+    desc: "Hall owner messages about their bookings → AI shows today's schedule and revenue.",
+    trigger: "Owner number recognized → shows owner menu",
+    messages: [
+      {role:"out", text:"Hi, how many bookings do I have today?", delay:0},
+      {role:"in",  text:"Namaskaram! 🙏 Welcome back, *Raman Study Hall*.\n\n📅 *Today's bookings (Mon 9 Jun):*\n\n⏰ 5-7 AM — Kiran R. · SS-847291\n⏰ 7-9 AM — Priya M. · SS-392810\n⏰ 9-11 AM — Arjun K. · SS-741829\n⏰ 5-7 PM — Meena T. · SS-928374\n⏰ 7-9 PM — Suresh P. · SS-019284\n\n*5 bookings · ₹300 expected today*\n\nReply *REVENUE* for this week's summary.", delay:1500},
+      {role:"out", text:"REVENUE", delay:3200},
+      {role:"in",  text:"💰 *This week — Raman Study Hall:*\n\nRevenue: *₹4,860*\nBookings: *81*\nOccupancy: *62%*\nBest day: Saturday\n\n🤖 *AI tip:* Tuesday 11AM-3PM has low bookings. A 10% discount could add 8-10 extra bookings this week.\n\nView full analytics 👇\nstudyspot.in/owner", delay:4800}
+    ]
+  },
+  exam: {
+    title: "Exam prep help flow",
+    desc: "Student asks about exam prep → AI gives personalised advice based on their tracker.",
+    trigger: "Trigger words: SI exam, TSPSC, SSC, how to study, tips",
+    messages: [
+      {role:"out", text:"I'm preparing for SI 2026. Which hall is best?", delay:0},
+      {role:"in",  text:"🎯 *Best halls for SI 2026 prep:*\n\n1️⃣ *Raman Hall* ⭐ Top pick\nOpens 5 AM · Quietest 5-9 AM\nMost SI students study here\n₹30/hr · ₹600/month\n\n2️⃣ *LN Hall* — Budget option\n₹20/hr · ₹400/month\nOpens 5 AM · Very silent\n\n*Why 5 AM matters for SI:* Early hours = best retention. GK and Current Affairs need consistent daily revision — book a recurring slot.", delay:1500},
+      {role:"out", text:"What should I study this week?", delay:3200},
+      {role:"in",  text:"📚 *SI 2026 prep — this week's focus:*\n\nBased on typical exam patterns:\n\n✅ *Mon-Tue:* Telangana GK (history + geography)\n✅ *Wed:* Reasoning — Number series, coding\n✅ *Thu:* Current Affairs — June 2026\n✅ *Fri:* Maths — Ratios, percentages\n✅ *Sat-Sun:* Full mock test + revision\n\n🔥 Book the *5-7 AM slot* for GK revision — quietest time at Raman Hall.\n\nReply *BOOK* to book now!", delay:5200}
+    ]
+  }
+};
+
+/* ================================================================
+   SETUP STEPS
+================================================================ */
+var SETUP_STEPS = [
+  {
+    num:1, status:"action", color:"#e8620a",
+    title:"Create a WATI account",
+    desc:"Go to wati.io → Sign up for the Growth plan (₹2,499/month — includes 1,000 conversations). This is the cheapest plan that supports API access needed for automation.",
+    action:{label:"Open WATI signup", url:"https://www.wati.io", color:"#25d366"}
+  },
+  {
+    num:2, status:"action", color:"#e8620a",
+    title:"Connect a WhatsApp Business number",
+    desc:"You need a phone number not already on WhatsApp. Buy a new Jio/Airtel SIM (₹20) and use that. WATI walks you through the Facebook Business Manager verification — takes 30-60 minutes.",
+    action:{label:"WATI phone setup guide", url:"https://docs.wati.io/docs/whatsapp-business-account-setup", color:"#1a60c8"}
+  },
+  {
+    num:3, status:"action", color:"#e8620a",
+    title:"Submit these 10 templates to Meta",
+    desc:"Go to WATI dashboard → Templates → New template. Copy each template from the Templates tab. Meta reviews in 24-48 hours. Submit all 10 at once — they're reviewed in parallel.",
+    action:{label:"Go to Templates tab", url:"#", color:"#25d366", onclick:"goTo('templates-page',document.querySelector('.ntab'))"}
+  },
+  {
+    num:4, status:"wait", color:"#b87000",
+    title:"Wait for Meta approval (24-48 hours)",
+    desc:"Meta approves UTILITY templates (booking confirmation, reminders) faster than MARKETING templates (streak milestones, exam countdowns). Usually 24 hours for UTILITY, up to 48 for MARKETING.",
+    action:null
+  },
+  {
+    num:5, status:"action", color:"#e8620a",
+    title:"Get your WATI API key",
+    desc:"In WATI dashboard → Settings → API → copy your API endpoint URL and access token. These go into the Configuration tab of this tool.",
+    action:{label:"Go to Configuration", url:"#", onclick:"goTo('config-page',null)", color:"#7c3aed"}
+  },
+  {
+    num:6, status:"action", color:"#e8620a",
+    title:"Paste credentials into StudySpot platform",
+    desc:"Open studyspot-platform.html → find WATI_CONFIG at the top of the JS → set apiEndpoint and accessToken. The platform auto-sends confirmations from that point.",
+    action:{label:"View WATI_CONFIG stub", url:"#", color:"#e8620a"}
+  },
+  {
+    num:7, status:"done", color:"#16a34a",
+    title:"Test with your own number",
+    desc:"Use the test tool in the Configuration tab to send yourself a test booking confirmation. Verify the message format looks right. Then make a test booking on studyspot.in and confirm the WA lands instantly.",
+    action:null
+  }
+];
+
+/* ================================================================
+   JS LOGIC
+================================================================ */
+function goTo(id, btn){
+  document.querySelectorAll('.page').forEach(function(p){p.style.display='none';p.classList.remove('active');});
+  var el = document.getElementById(id); if(!el) return;
+  el.style.display = 'block'; el.classList.add('active');
+  document.querySelectorAll('.ntab').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+}
+
+/* ── RENDER TEMPLATES ── */
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function renderTemplates(){
+  var el = document.getElementById('template-list'); if(!el) return;
+  el.innerHTML = '';
+  WA_TEMPLATES.forEach(function(t){
+    var vars = (t.body.match(/\{\{(\d+)\}\}/g)||[]);
+    var varHTML = vars.map(function(v,i){
+      return '<span class="tmpl-var">'+v+' = '+(t.vars[i]||'')+'</span>';
+    }).join('');
+    var card = document.createElement('div');
+    card.className = 'tmpl-card';
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.textContent = '\u{1F4CB} Copy template';
+    btn.addEventListener('click', (function(tid){ return function(){ copyTemplate(tid); }; })(t.id));
+    var inner = document.createElement('div');
+    inner.innerHTML =
+      '<div class="tmpl-header">'
+        +'<span class="tmpl-cat" style="background:'+t.catBg+';color:'+t.catColor+'">'+t.category+'</span>'
+        +'<span class="tmpl-name">'+escHtml(t.label)+'</span>'
+        +'<span style="font-size:11px;color:var(--ink3)">Trigger: '+escHtml(t.trigger)+'</span>'
+      +'</div>'
+      +'<div class="tmpl-body">'+escHtml(t.body)+'</div>'
+      +'<div class="tmpl-vars">'+varHTML+'</div>';
+    inner.appendChild(btn);
+    var nameSpan = document.createElement('span');
+    nameSpan.style.cssText = 'font-size:11px;color:var(--ink3);margin-left:8px';
+    nameSpan.innerHTML = 'Template name: <code>'+escHtml(t.name)+'</code>';
+    inner.appendChild(nameSpan);
+    card.appendChild(inner);
+    el.appendChild(card);
+  });
+}
+
+function copyTemplate(id){
+  var t = WA_TEMPLATES.find(function(t){return t.id===id;});
+  if(!t) return;
+  var text = 'Template name: ' + t.name + '\nCategory: ' + t.category + '\n\n' + t.body;
+  navigator.clipboard.writeText(text).then(function(){ toast('Template copied!'); }).catch(function(){
+    var ta = document.createElement('textarea'); ta.value=text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    toast('Template copied!');
+  });
+}
+
+function copyAllTemplates(){
+  var lines = WA_TEMPLATES.map(function(t){
+    return '=== ' + t.label + ' ===\nTemplate name: ' + t.name + '\nCategory: ' + t.category + '\n\n' + t.body;
+  });
+  var text = lines.join('\n\n');
+  navigator.clipboard.writeText(text).then(function(){ toast('All 10 templates copied!'); }).catch(function(){
+    var ta = document.createElement('textarea'); ta.value=text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    toast('All 10 templates copied!');
+  });
+}
+
+function loadFlow(key, btn){
+  document.querySelectorAll('.flow-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  var flow = FLOWS[key]; if(!flow) return;
+  var msgs = document.getElementById('wa-msgs');
+  var desc = document.getElementById('flow-desc-text');
+  var title = document.querySelector('#flow-desc .card-title');
+  if(msgs) msgs.innerHTML = '';
+  if(desc) desc.textContent = flow.desc;
+  if(title) title.innerHTML = flow.title;
+  // Play messages
+  flow.messages.forEach(function(m){
+    setTimeout(function(){
+      addWAMsg(m.role, m.text);
+    }, m.delay);
+  });
+}
+
+function addWAMsg(role, text){
+  var msgs = document.getElementById('wa-msgs'); if(!msgs) return;
+  var div = document.createElement('div');
+  div.className = 'wa-msg ' + role;
+  var safe = String(text||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/\*([^*]+)\*/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>');
+  var time = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  div.innerHTML = safe + '<div class="wa-time">' + time + '</div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function waSend(){
+  if(_chatBusy) return;
+  var inp = document.getElementById('wa-inp'); if(!inp||!inp.value.trim()) return;
+  var msg = inp.value.trim(); inp.value = '';
+  addWAMsg('out', msg);
+  _chatBusy = true;
+  // Typing indicator
+  var msgs = document.getElementById('wa-msgs');
+  var typing = document.createElement('div');
+  typing.className = 'wa-typing'; typing.id = 'wa-typing';
+  typing.innerHTML = '<div class="wa-dot"></div><div class="wa-dot"></div><div class="wa-dot"></div>';
+  if(msgs){msgs.appendChild(typing);msgs.scrollTop=msgs.scrollHeight;}
+
+  var reply = null;
+  try{
+    var r = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,
+        system:'You are StudySpot AI WhatsApp chatbot for Warangal study halls. Reply in WhatsApp format using *bold* for emphasis and emojis. Keep replies under 150 words. You know about 5 halls: Raman Hall (Hanamkonda, Rs30/hr, 5AM-11:30PM, 38% occ), Drishti Hall (Kazipet, Rs25/hr, 24hr, 22% occ), NXT GEN (Warangal, Rs35/hr, 61% occ), LN Hall (KMC, Rs20/hr, 45% occ), ASPIRE (Hanamkonda, Rs40/hr, cabins, 33% occ). For booking say visit studyspot.in or reply BOOK. Be warm, use Namaskaram, mention Telugu exam names (SI 2026, TSPSC, SSC). If asked about pricing show all options. Always end with a call to action.',
+        messages:[{role:'user',content:msg}]})});
+    var d = await r.json();
+    reply = ((d.content||[]).find(function(c){return c.type==='text';})||{}).text||null;
+  }catch(e){}
+
+  var t2 = document.getElementById('wa-typing');
+  if(t2) t2.remove();
+  addWAMsg('in', reply||waFallback(msg));
+  _chatBusy = false;
+}
+
+function waFallback(msg){
+  var l = msg.toLowerCase();
+  if(/book|seat|reserve/.test(l)) return "\u{1F4C5} *Book a study seat:*\n\nVisit studyspot.in or tell me:\n1. Which hall?\n2. Which date?\n3. Which time slot?\n\nAll 5 Warangal halls available! \uD83D\uDFE2";
+  if(/24|drishti|night/.test(l)) return "\uD83C\uDF19 *Drishti Study Hall* is our only 24-hour hall!\n\n\uD83D\uDCCD Kazipet, 1.9km\n\uD83D\uDCB0 Rs25/hr Rs500/month\n\uD83D\uDD11 AC + Private cabins\n\u2B50 5.0 stars\n\nReply *BOOK DRISHTI* or visit studyspot.in";
+  if(/price|rate|cost|fee/.test(l)) return "\uD83D\uDCB0 *Hall prices in Warangal:*\n\n1 Raman Rs30/hr Rs600/mo\n2 Drishti Rs25/hr Rs500/mo (24hr)\n3 NXT GEN Rs35/hr Rs700/mo\n4 LN Hall Rs20/hr Rs400/mo (cheapest)\n5 ASPIRE Rs40/hr Rs800/mo (cabins)\n\nBook at studyspot.in";
+  if(/si|tspsc|ssc|exam|study/.test(l)) return "\uD83C\uDFAF *Best for SI 2026 prep:*\n\n1 Raman Hall - Opens 5 AM, quietest morning slot\n2 LN Hall - Budget-friendly, also opens 5 AM\n\nBook the *5-7 AM slot* - best time for GK revision!\n\nstudyspot.in";
+  return "Namaskaram! I am StudySpot AI.\n\nI can help you:\nHALLS - See all 5 halls\nBOOK - Book a seat\nPRICE - View rates\nSI - SI exam prep tips\nCANCEL - Cancel a booking\n\nWhat do you need?";
+}
+
+document.getElementById('wa-inp').addEventListener('keydown',function(e){if(e.key==='Enter')waSend();});
+
+/* ── RENDER SETUP STEPS ── */
+function renderSetup(){
+  var el = document.getElementById('setup-steps'); if(!el) return;
+  el.innerHTML = '';
+  SETUP_STEPS.forEach(function(s){
+    var statusBg = s.status==='done'?'var(--green-l)':s.status==='wait'?'var(--amber-l)':'var(--saf-l)';
+    var statusLabel = s.status==='done'?'✅ Done':s.status==='wait'?'⏳ Waiting':'→ Action needed';
+    var row = document.createElement('div');
+    row.className = 'step-row';
+    row.innerHTML =
+      '<div class="step-num" style="background:'+s.color+';color:#fff">'+s.num+'</div>'
+      +'<div class="step-body">'
+        +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">'
+          +'<div class="step-title">'+s.title+'</div>'
+          +'<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:'+statusBg+';color:'+s.color+'">'+statusLabel+'</span>'
+        +'</div>'
+        +'<div class="step-desc">'+s.desc+'</div>'
+        +(s.action?'<div class="step-action"><a href="'+(s.action.url||'#')+'" target="_blank" class="action-btn" style="background:'+s.action.color+';color:#fff"'+(s.action.onclick?' onclick="'+s.action.onclick+'"':'')+'>'+s.action.label+' →</a></div>':'')
+      +'</div>';
+    el.appendChild(row);
+  });
+}
+
+/* ── RENDER CONFIG ── */
+function renderConfig(){
+  var ts = document.getElementById('template-status'); if(!ts) return;
+  ts.innerHTML = '';
+  WA_TEMPLATES.forEach(function(t){
+    ts.innerHTML += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">'
+      +'<span style="font-weight:600">'+t.label+'</span>'
+      +'<span style="background:#fee2e2;color:#dc2626;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:700">Pending submission</span>'
+      +'</div>';
+  });
+
+  var as = document.getElementById('automation-settings'); if(!as) return;
+  var automations = [
+    {label:"Booking confirmation",     on:true,  color:"var(--green)"},
+    {label:"1-hour reminder",          on:true,  color:"var(--green)"},
+    {label:"Cancellation notice",      on:true,  color:"var(--green)"},
+    {label:"Owner new booking alert",  on:true,  color:"var(--green)"},
+    {label:"Owner weekly summary",     on:true,  color:"var(--green)"},
+    {label:"Streak milestones",        on:false, color:"var(--ink3)"},
+    {label:"Exam countdown",           on:false, color:"var(--ink3)"},
+    {label:"Slot sold out alert",      on:false, color:"var(--ink3)"},
+  ];
+  as.innerHTML = '';
+  automations.forEach(function(a){
+    as.innerHTML += '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">'
+      +'<div style="font-size:12px;font-weight:600;flex:1">'+a.label+'</div>'
+      +'<span style="font-size:11px;font-weight:700;color:'+(a.on?'var(--green)':'var(--ink3)')+';">'+(a.on?'Auto-send':'Off — activate post-approval')+'</span>'
+      +'</div>';
+  });
+}
+
+function saveConfig(){
+  var ep = document.getElementById('cfg-endpoint').value;
+  var tk = document.getElementById('cfg-token').value;
+  var nb = document.getElementById('cfg-number').value;
+  if(!ep||!tk){ alert('Please enter your WATI API endpoint and token'); return; }
+  localStorage.setItem('ss_wati', JSON.stringify({endpoint:ep,token:tk,number:nb,savedAt:Date.now()}));
+  toast('WATI configuration saved! WhatsApp will activate once templates are approved.');
+}
+
+function sendTestMessage(){
+  var phone = document.getElementById('test-phone').value;
+  if(!phone){ alert('Enter your phone number'); return; }
+  toast('Test message queued for '+phone+' — WATI API not yet connected');
+}
+
+/* ── TOAST ── */
+function toast(msg){
+  var el = document.getElementById('toast'); if(!el) return;
+  el.textContent = '✓ '+msg;
+  el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show');},2500);
+}
+
+/* ── INIT ── */
+renderTemplates();
+loadFlow('book', document.getElementById('flow-book'));
+renderSetup();
+renderConfig();
+</script>
+</body>
+</html>
