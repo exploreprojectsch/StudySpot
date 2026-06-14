@@ -570,6 +570,219 @@ strong{font-weight:700}
     "query-input": "required name=search_term_string"
   }
 }
+
+/* ================================================================
+   GOOGLE OAUTH — HALL OWNER + STUDENT LOGIN
+   Replace GOOGLE_CLIENT_ID with your real client ID from:
+   console.cloud.google.com → APIs & Services → Credentials
+================================================================ */
+var GOOGLE_CLIENT_ID = '367632651448-jlvj8fhpn1bcjplqu193su3svi93273j.apps.googleusercontent.com';
+
+/* Demo owner emails — populated during onboarding in production */
+var OWNER_EMAILS = {
+  'raman.studyhall@gmail.com':   {hallId:1, hallKey:'raman'},
+  'drishti.warangal@gmail.com':  {hallId:2, hallKey:'drishti'},
+  'nxtgen.reading@gmail.com':    {hallId:3, hallKey:'nxtgen'},
+  'ln.studyhall@gmail.com':      {hallId:4, hallKey:'ln'},
+  'aspire.reading@gmail.com':    {hallId:5, hallKey:'aspire'}
+};
+
+var _googleUser = null;  /* Stores signed-in Google user */
+
+/* Called by Google Identity Services after sign-in */
+function handleGoogleCredential(response){
+  try{
+    /* Decode JWT token from Google */
+    var parts = response.credential.split('.');
+    var payload = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+    _googleUser = {
+      email:   payload.email,
+      name:    payload.name,
+      photo:   payload.picture,
+      sub:     payload.sub,
+      loginAt: Date.now()
+    };
+    storeSet('googleSession', _googleUser);
+
+    /* Route based on which page triggered the sign-in */
+    var loginContext = storeGet('loginContext') || 'student';
+    if(loginContext === 'owner'){
+      googleOwnerLogin(_googleUser);
+    } else {
+      googleStudentLogin(_googleUser);
+    }
+  }catch(e){
+    console.error('[StudySpot] Google sign-in error:', e);
+    alert('Sign-in failed. Please try again.');
+  }
+}
+
+/* ── OWNER GOOGLE LOGIN ── */
+function googleOwnerLogin(user){
+  /* Check if this email is a registered hall owner */
+  var ownerData = OWNER_EMAILS[user.email.toLowerCase()];
+
+  /* Also check localStorage for owners who registered via onboarding */
+  var registeredOwners = storeGet('registeredOwners') || {};
+  if(!ownerData && registeredOwners[user.email.toLowerCase()]){
+    ownerData = registeredOwners[user.email.toLowerCase()];
+  }
+
+  if(ownerData){
+    /* Known owner — go straight to dashboard */
+    _loggedOwner = HALL_OWNERS[ownerData.hallKey];
+    storeSet('ownerSession', {
+      email:   user.email,
+      hallKey: ownerData.hallKey,
+      name:    user.name,
+      photo:   user.photo,
+      loginAt: Date.now()
+    });
+    showGoogleWelcome(user, _loggedOwner ? _loggedOwner.name : 'your hall');
+    setTimeout(function(){ goTo('dashboard-page'); }, 1800);
+  } else {
+    /* New owner — take them through onboarding */
+    storeSet('pendingOwnerEmail', user.email);
+    showGoogleNewOwner(user);
+  }
+}
+
+/* ── STUDENT GOOGLE LOGIN ── */
+function googleStudentLogin(user){
+  /* Save student profile from Google */
+  var profile = storeGet('ss_profile') || {};
+  if(!profile.name) profile.name = user.name;
+  if(!profile.email) profile.email = user.email;
+  if(!profile.photo) profile.photo = user.photo;
+  storeSet('ss_profile', profile);
+  storeSet('studentSession', { email: user.email, loginAt: Date.now() });
+  _studentLoggedIn = true;
+
+  /* Update display name */
+  var nm = document.getElementById('st-display-name');
+  if(nm) nm.textContent = user.name;
+
+  /* Remove login modal if open */
+  var modal = document.getElementById('student-login-modal');
+  if(modal) modal.remove();
+
+  /* Show welcome toast */
+  showSignInToast(user.name, user.photo);
+}
+
+/* ── WELCOME ANIMATIONS ── */
+function showGoogleWelcome(user, hallName){
+  var modal = document.getElementById('owner-login-page');
+  if(!modal) return;
+  var box = modal.querySelector('div');
+  if(!box) return;
+  box.innerHTML =
+    '<div style="text-align:center;padding:40px 20px;animation:fadein .4s ease">'
+    +'<img src="'+user.photo+'" style="width:72px;height:72px;border-radius:50%;border:3px solid #25d366;margin-bottom:14px"/>'
+    +'<div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:6px">Welcome back, '+user.name.split(' ')[0]+'!</div>'
+    +'<div style="font-size:14px;color:rgba(255,255,255,.6);margin-bottom:20px">Signing you into <strong style="color:#fdba74">'+hallName+'</strong></div>'
+    +'<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:rgba(255,255,255,.5)">'
+    +'<span style="width:8px;height:8px;border-radius:50%;background:#25d366;animation:blink .7s infinite"></span>'
+    +'Opening your dashboard...</div>'
+    +'</div>';
+}
+
+function showGoogleNewOwner(user){
+  var card = document.getElementById('owner-login-page');
+  if(!card) { goTo('owner-login-page'); card = document.getElementById('owner-login-page'); }
+  var inner = card.querySelector('div > div');
+  if(!inner) return;
+  inner.innerHTML =
+    '<div style="text-align:center;margin-bottom:22px">'
+    +'<img src="'+user.photo+'" style="width:60px;height:60px;border-radius:50%;border:3px solid var(--saf);margin-bottom:10px"/>'
+    +'<div style="font-size:17px;font-weight:800;margin-bottom:4px">Hi '+user.name.split(' ')[0]+'!</div>'
+    +'<div style="font-size:13px;color:var(--ink3);line-height:1.65">We don't have your hall listed yet.<br>Let's set it up — takes 3 minutes.</div>'
+    +'</div>'
+    +'<button onclick="storeSet('loginContext','owner');goTo('onboard-page')" style="width:100%;padding:13px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--saf),var(--saf-d));color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(232,98,10,.25);margin-bottom:10px">List my study hall &#8594;</button>'
+    +'<button onclick="googleSignOut()" style="width:100%;padding:10px;border-radius:var(--r);border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:600;color:var(--ink3);cursor:pointer">Sign out</button>';
+}
+
+function showSignInToast(name, photo){
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 28px rgba(0,0,0,.12);z-index:999;animation:fadein .3s ease;white-space:nowrap';
+  t.innerHTML = (photo ? '<img src="'+photo+'" style="width:32px;height:32px;border-radius:50%;flex-shrink:0"/>' : '<span style="font-size:22px">&#127891;</span>')
+    +'<div><div style="font-size:13px;font-weight:700">Signed in as '+name+'</div><div style="font-size:11px;color:var(--ink3)">Welcome to StudySpot</div></div>';
+  document.body.appendChild(t);
+  setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 3000);
+}
+
+/* ── SIGN OUT ── */
+function googleSignOut(){
+  storeSet('googleSession', null);
+  storeSet('ownerSession', null);
+  storeSet('studentSession', null);
+  _googleUser = null;
+  _loggedOwner = null;
+  _studentLoggedIn = false;
+  /* Revoke Google token */
+  if(window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  goTo('search-page');
+}
+
+/* ── CHECK EXISTING SESSION ON LOAD ── */
+function checkGoogleSession(){
+  var session = storeGet('googleSession');
+  if(!session) return false;
+  if(Date.now() - session.loginAt > 7*24*60*60*1000){ storeSet('googleSession',null); return false; }
+  _googleUser = session;
+  return true;
+}
+
+/* ── PATCH olCheckSession TO ALSO ACCEPT GOOGLE SESSION ── */
+var _origOlCheckSession = olCheckSession;
+olCheckSession = function(){
+  if(_origOlCheckSession()) return true;
+  /* Check Google session for owner */
+  var gs = storeGet('googleSession');
+  var os = storeGet('ownerSession');
+  if(gs && os && Date.now() - os.loginAt < 7*24*60*60*1000){
+    _loggedOwner = HALL_OWNERS[os.hallKey] || null;
+    return true;
+  }
+  return false;
+};
+
+/* ── REGISTER OWNER EMAIL DURING ONBOARDING ── */
+function registerOwnerEmail(email, hallKey){
+  var registered = storeGet('registeredOwners') || {};
+  registered[email.toLowerCase()] = { hallKey: hallKey, registeredAt: Date.now() };
+  storeSet('registeredOwners', registered);
+}
+
+/* Init Google on page load */
+window.addEventListener('load', function(){
+  checkGoogleSession();
+  /* Render Google buttons once SDK loads */
+  var checkGSI = setInterval(function(){
+    if(window.google && google.accounts && google.accounts.id){
+      clearInterval(checkGSI);
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+      /* Render all Google sign-in buttons */
+      document.querySelectorAll('.google-signin-btn').forEach(function(el){
+        google.accounts.id.renderButton(el, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: el.dataset.text || 'signin_with',
+          shape: 'rectangular',
+          logo_alignment: 'left',
+          width: el.offsetWidth || 300
+        });
+      });
+    }
+  }, 300);
+});
+
 </script>
 <script type="application/ld+json">
 {
@@ -654,6 +867,9 @@ strong{font-weight:700}
 }
 </script>
 
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -1015,28 +1231,57 @@ strong{font-weight:700}
     <div style="text-align:center;margin-bottom:28px">
       <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--saf),#f59220);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px;box-shadow:0 10px 30px rgba(232,98,10,.3)">&#127963;</div>
       <h1 style="font-size:22px;font-weight:800;color:#fff;font-family:'Instrument Serif',Georgia,serif;margin-bottom:5px">Owner login</h1>
-      <p style="font-size:13px;color:rgba(255,255,255,.45)">Enter your hall PIN to access your dashboard</p>
+      <p style="font-size:13px;color:rgba(255,255,255,.45);line-height:1.65">Sign in with your Google Business account<br>to access your hall dashboard</p>
     </div>
-    <div style="background:#fff;border-radius:20px;padding:24px;box-shadow:0 24px 64px rgba(0,0,0,.35)">
-      <div style="margin-bottom:14px">
-        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);display:block;margin-bottom:6px">Your phone number</label>
-        <input id="ol-phone" type="tel" placeholder="+91 XXXXX XXXXX" style="width:100%;border:2px solid var(--border);border-radius:var(--r);padding:12px 14px;font-size:15px;font-weight:500;outline:none;transition:all .2s;font-family:inherit" onfocus="this.style.borderColor='var(--saf)'" onblur="this.style.borderColor='var(--border)'"/>
-      </div>
+
+    <div style="background:#fff;border-radius:20px;padding:28px;box-shadow:0 24px 64px rgba(0,0,0,.35)">
+
+      <!-- Google Sign-In Button -->
       <div style="margin-bottom:18px">
-        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);display:block;margin-bottom:6px">4-digit PIN</label>
-        <div style="display:flex;gap:8px" id="ol-pins">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:10px;text-align:center">Sign in with your Google account</div>
+        <div id="owner-google-btn" style="display:flex;justify-content:center">
+          <!-- Google Identity Services renders here -->
+          <div class="google-signin-btn" data-text="signin_with" data-context="owner" style="width:100%"></div>
+        </div>
+        <!-- Fallback button if SDK not loaded -->
+        <button onclick="storeSet('loginContext','owner');triggerGoogleSignIn('owner')" id="owner-google-fallback"
+          style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid #e8e3db;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s;margin-top:8px"
+          onmouseover="this.style.background='#f8f5f0';this.style.borderColor='#dadce0'"
+          onmouseout="this.style.background='#fff';this.style.borderColor='#e8e3db'">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
+          Sign in with Google
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:11px;color:var(--ink3);font-weight:600">OR USE PIN</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+      </div>
+
+      <!-- PIN fallback (kept for existing owners) -->
+      <div id="pin-section">
+        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);display:block;margin-bottom:6px">4-digit hall PIN</label>
+        <div style="display:flex;gap:8px;margin-bottom:12px" id="ol-pins">
           <input type="password" maxlength="1" class="ol-pin-inp" style="flex:1;border:2px solid var(--border);border-radius:var(--r);padding:12px;font-size:20px;font-weight:800;text-align:center;outline:none;transition:all .2s" oninput="olPinNext(this,1)" onfocus="this.style.borderColor='var(--saf)'" onblur="this.style.borderColor='var(--border)'"/>
           <input type="password" maxlength="1" class="ol-pin-inp" style="flex:1;border:2px solid var(--border);border-radius:var(--r);padding:12px;font-size:20px;font-weight:800;text-align:center;outline:none;transition:all .2s" oninput="olPinNext(this,2)" onfocus="this.style.borderColor='var(--saf)'" onblur="this.style.borderColor='var(--border)'"/>
           <input type="password" maxlength="1" class="ol-pin-inp" style="flex:1;border:2px solid var(--border);border-radius:var(--r);padding:12px;font-size:20px;font-weight:800;text-align:center;outline:none;transition:all .2s" oninput="olPinNext(this,3)" onfocus="this.style.borderColor='var(--saf)'" onblur="this.style.borderColor='var(--border)'"/>
           <input type="password" maxlength="1" class="ol-pin-inp" style="flex:1;border:2px solid var(--border);border-radius:var(--r);padding:12px;font-size:20px;font-weight:800;text-align:center;outline:none;transition:all .2s" oninput="olPinLogin(this)" onfocus="this.style.borderColor='var(--saf)'" onblur="this.style.borderColor='var(--border)'"/>
         </div>
+        <div id="ol-err" style="display:none;background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--r-sm);padding:10px 12px;font-size:12px;font-weight:600;color:#dc2626;margin-bottom:12px;text-align:center">Incorrect PIN. Please try again.</div>
+        <button onclick="olDoLogin()" style="width:100%;padding:12px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--saf),var(--saf-d));color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(232,98,10,.22)">Access dashboard</button>
       </div>
-      <div id="ol-err" style="display:none;background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--r-sm);padding:10px 12px;font-size:12px;font-weight:600;color:#dc2626;margin-bottom:12px;text-align:center">Incorrect PIN. Please try again.</div>
-      <button onclick="olDoLogin()" style="width:100%;padding:13px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--saf),var(--saf-d));color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 5px 16px rgba(232,98,10,.28);margin-bottom:12px">Access my dashboard</button>
-      <div style="text-align:center;font-size:12px;color:var(--ink3)">Don't have a PIN? <button onclick="goTo('onboard-page')" style="background:none;border:none;color:var(--saf);font-weight:700;cursor:pointer;font-size:12px">List your hall</button></div>
+
+      <div style="text-align:center;font-size:12px;color:var(--ink3);margin-top:14px">
+        Don't have a PIN? <button onclick="goTo('onboard-page')" style="background:none;border:none;color:var(--saf);font-weight:700;cursor:pointer;font-size:12px">List your hall free</button>
+      </div>
     </div>
-    <div style="margin-top:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:12px 14px;font-size:12px;color:rgba(255,255,255,.55);text-align:center">
-      Demo PIN: <strong style="color:#fdba74">1234</strong> &middot; Raman Study Hall, Hanamkonda
+
+    <!-- Demo hint -->
+    <div style="margin-top:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:12px 14px;font-size:12px;color:rgba(255,255,255,.5);text-align:center">
+      Demo PIN: <strong style="color:#fdba74">1234</strong> &middot; Raman Study Hall &middot;
+      <span style="color:rgba(255,255,255,.3)">Google login needs Client ID</span>
     </div>
   </div>
 </div>
@@ -4490,6 +4735,32 @@ renderConfirmedEnhanced = function(panel, h, slotObj, dateIdx, bid){
   }
 };
 
+
+
+function triggerGoogleSignIn(context){
+  storeSet('loginContext', context || 'student');
+  if(window.google && google.accounts && google.accounts.id){
+    google.accounts.id.prompt(function(notification){
+      if(notification.isNotDisplayed() || notification.isSkippedMoment()){
+        /* One-tap not available — use popup flow */
+        var authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?'
+          + 'client_id=' + GOOGLE_CLIENT_ID
+          + '&redirect_uri=' + encodeURIComponent(window.location.origin)
+          + '&response_type=token'
+          + '&scope=' + encodeURIComponent('openid email profile')
+          + '&prompt=select_account';
+        var popup = window.open(authUrl, 'google-signin', 'width=500,height=600,left=200,top=100');
+        /* For demo: show instruction */
+        if(!popup || popup.closed){
+          alert('Please add your Google Client ID to enable Google Sign-In.\n\nFor now, use the PIN: 1234');
+        }
+      }
+    });
+  } else {
+    /* SDK not loaded yet — show instructions */
+    alert('Google Sign-In requires a Client ID.\n\nSetup instructions:\n1. Go to console.cloud.google.com\n2. Create OAuth 2.0 credentials\n3. Replace YOUR_GOOGLE_CLIENT_ID in the code\n\nFor now, use PIN: 1234');
+  }
+}
 </script>
 
 
